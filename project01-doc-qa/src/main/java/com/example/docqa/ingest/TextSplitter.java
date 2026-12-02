@@ -21,6 +21,11 @@ public class TextSplitter {
      */
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+.*");
 
+    /** 切块参数指纹:参数变化会让所有块边界失效,索引必须整体重建 */
+    public String configKey() {
+        return MAX_CHUNK_SIZE + "/" + OVERLAP;
+    }
+
     /** 一篇 Document → 若干 Chunk */
     public List<Chunk> split(Document doc) {
         List<Chunk> chunks = new ArrayList<>();

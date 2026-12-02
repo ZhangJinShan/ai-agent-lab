@@ -45,8 +45,8 @@ class IngestPipelineTest {
         assertEquals(6, chunks.size(), "手算:2 + 3 + 1 = 6 块");
 
         // ③④ 转换 + 入库(假向量,链路完整可跑)
-        //    注:生产里的转换在 IngestCommand.toSpringDoc,两边逻辑必须一致 ——
-        //    测试自带一份是为了断言独立,改生产转换时同步这里(更优做法:抽公共静态方法共用)
+        //    注:生产里的转换在 IndexService.toSpringDoc,两边元数据必须一致 ——
+        //    测试自带一份是为了断言独立,改生产转换时同步这里
         VectorStore store = SimpleVectorStore.builder(new FakeEmbeddingModel()).build();
         store.add(chunks.stream().map(this::toSpringDoc).toList());
 
@@ -77,7 +77,7 @@ class IngestPipelineTest {
                 SearchRequest.builder().query("限流").topK(3).build()).size());
     }
 
-    /** 与 IngestCommand.toSpringDoc 保持一致(见类注释) */
+    /** 与 IndexService.toSpringDoc 的元数据保持一致(见类注释) */
     private Document toSpringDoc(Chunk chunk) {
         return new Document(chunk.text(),
                 Map.of("source", chunk.source(),

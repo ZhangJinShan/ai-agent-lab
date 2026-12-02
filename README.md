@@ -337,8 +337,8 @@ FakeLlmServer 补了三个流式剧本:`TRIGGER_SLOW_STREAM`(先吐字再沉默)
 | 接口 | `POST /compatible-mode/v1/embeddings` |
 | 配置位置 | `application.yml` → `spring.ai.openai.embedding.model` |
 
-**换模型注意事项**:换 embedding 模型 = 换向量维度,旧向量全部作废必须重建索引——
-SimpleVectorStore 每次摄入全量重建,天然免疫这个问题;换 Milvus/PGVector 后要注意。
+**换模型注意事项**:换 embedding 模型 = 换向量维度,旧向量必须作废——
+`IndexService` 在 `index-manifest.json` 里记录模型名与切块参数,不匹配即整库重建。
 
 ## 摄入流水线(第 5 周:文档摄入流水线)
 
@@ -350,10 +350,14 @@ docs/ 目录(.md/.pdf,3 篇模拟团队文档)
    ▼ List<Chunk>(source / heading / chunkIndex / text)
    │ ③ Embedding        qwen3.7-text-embedding-flash → 1024 维向量
    ▼
-   │ ④ SimpleVectorStore 入库(内存,重启即失 → 摄入可重跑,全量重建)
+   │ ④ IndexService      内容指纹比对:新增/变更文档才切块+向量化
+   ▼
+   │ ⑤ SimpleVectorStore save/load 持久化到 .doc-qa-index/
    ▼
    可检索的知识库(冒烟:查「限流」→ 命中「登录接口」块)
 ```
+
+缓存失效:换 embedding 模型 / 改切块参数 / docs 目录变化 → 整库重建;`doc-qa.index.rebuild: true` 可强制重建。
 
 ## 我实现了什么(摄入链路)
 
