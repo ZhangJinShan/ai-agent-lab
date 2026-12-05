@@ -57,8 +57,10 @@ public class EvalCommandLineRunner implements CommandLineRunner {
         AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(agenticClient), minScore);
         EvalRunner runner = new EvalRunner(answerService, new AnswerJudge(agenticClient));
 
-        RunSummary summary = runner.run(Path.of("eval/dataset-10.jsonl"), Path.of("eval/results-run-10.md"));
-        log.info("评估完成: {}", summary);
+        for (int i = 2; i < 4; i++) {
+            RunSummary summary = runner.run(Path.of("eval/dataset-50.jsonl"), Path.of("eval/results-run-50-"+i+".md"));
+            log.info("评估完成: {}", summary);
+        }
     }
 
     /** 索引由 IndexService 保证,这里只装配检索器 */
