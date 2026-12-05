@@ -325,7 +325,7 @@ FakeLlmServer 补了三个流式剧本:`TRIGGER_SLOW_STREAM`(先吐字再沉默)
 
 # project01-doc-qa — 团队文档问答 Agent(第二阶段 · 进行中)
 
-> 状态:第 6 周(检索 + 带引用的回答)已完成;评估体系第 8 周补齐,本节随进度补全。
+> 状态:第 6 周(检索 + 带引用的回答)、第 7 周(Spring AI 重构 + 行为对比)已完成;第 8 周评估体系已跑出基线,本节随进度补全。
 
 ## Embedding(模型名 / 向量维度 / 供应商)
 
@@ -472,7 +472,41 @@ ChatClient(glm-5.3) → 带 [来源:xxx#yyy] 引用的回答
 
 > **4.1 实验的阈值备注**:本次实验时 `application.yml` 的 `doc-qa.retrieval.min-score` 已调为 **0.37**(第 6 周记录的 0.3 是初拍值,上面「检索 + 回答链路」那节保留当时的历史快照)。闲聊题 0.342、天气题 0.307 被拒答即由此而来。第 9 周做阈值校准实验时把 0.3 → 0.37 的依据补齐。
 
+## 评估体系(第 8 周)
+
+**为什么做评估**:第 9 周每个优化决策(切块大小 / topK / prompt)都要和基线比;没有评估的优化是自嗨。50 题 × 2 遍的离线流水线,回答正确率基线 **95.00%**。
+
+[baseline.md(基线数字与失败样本分析)](project01-doc-qa/eval/baseline.md) · [dataset-50.jsonl(50 题)](project01-doc-qa/eval/dataset-50.jsonl) · [results-run-50-1.md / results-run-50-2.md(逐题留档)](project01-doc-qa/eval/results-run-50-1.md)
+
+### 三指标定义(分子分母是法律文本,不看文档要说清)
+
+| 指标 | 分子 | 分母 | 判定方式 |
+|---|---|---|---|
+| 回答正确率 | judge 判 1 的题 | 全部题 | LLM judge(factual / abstain / trap 三类共用,按每题 expected 细则判) |
+| 引用准确率 | 引用命中期望出处的题 | **有 cite 的题**(abstain 题 cite=null,不入分母) | 规则判定:source 精确相等 + heading `contains` 宽松匹配 |
+| 拒答判断准确率 | 拒对 + 非 abstain 未误拒 | 全部题 | 规则判定:回答含「文档中没有相关内容」即视为拒答 |
+
+派生指标:abstain 拒答率 = 拒对 / abstain 题数;误拒率 = 误拒 / 非 abstain 题数。分母为 0 时指标为 `null`(N/A),不能算成 0。
+
+### judge 三要素
+
+1. **temperature=0**:裁判要可复现,不能自己先掷骰子(实测生成端 temperature=0.3 时三遍差 6pp)
+2. **JSON 契约**:只输出 `{"score":0|1,"reason":"..."}`,坏 JSON / score 越界 / reason 空白都算解析失败,带坏输出重试 1 次,再失败抛 `JudgeException` 计数 `judge_error`——绝不返回默认分
+3. **判分细则进 prompt**:system 放规则(50 题共用),user 放 question / expected / actual 三段数据;expected 原文和 actual 都单独成段,reason 必须写明命中细则哪一点,供人工抽查
+
+> judge 放水是最大风险:本次有一道题回答几乎一样,judge 一次判 1 一次判 0(判分口径漂移,不是 JSON 错误)。已记进基线的失败样本,第 9 周先修 prompt 再谈优化。
+
+### 数据集与评估器测试
+
+- 50 题:factual 17 / abstain 17 / trap 16;每题 expected 写成判分细则,abstain 题 cite=null
+- 评估器自身测试 19 例全绿:`MetricsTest`(5,对拍手算 + 边界 + 故意改坏分母验证测试有效)+ `CitationCheckerTest`(7)+ `AnswerJudgeTest`(7,FakeJudgeChatModel 剧本替身不调 API)
+
+### 简历素材(第 9 周填 Y)
+
+> 「设计并实现 50 题三指标离线评估体系(回答正确率 / 引用准确率 / 拒答正确率,LLM judge + 规则判定),回答正确率从 **95.00%**(基线)优化至 **Y%**」
+
 ## 待补全(随项目进度)
 
 - [x] 手写 vs Spring AI 对照表(第 7 周 Day 4 完成,见上)
-- [ ] `eval/baseline.md` 与 `eval/report.md`(第 8 周,项目一交付物)
+- [x] `eval/baseline.md`(第 8 周 Day 4 完成,见上)
+- [ ] `eval/report.md`(第 9 周迭代后写)

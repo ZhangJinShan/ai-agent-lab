@@ -4669,8 +4669,8 @@ for node in response.source_nodes:
 - [x] **Day 1**:评估集 —— dataset.jsonl 补到 50 题(+ `cite` 字段改造)
 - [x] **Day 2**:EvalRunner + LLM Judge —— 回答正确率
 - [x] **Day 3**:引用准确率 + 拒答正确率 —— 规则型指标
-- [ ] **Day 4**:跑批两遍 + baseline.md —— 基线与失败样本分析
-- [ ] **Day 5**:评估器测试 + README + 周自检
+- [x] **Day 4**:跑批两遍 + baseline.md —— 基线与失败样本分析
+- [x] **Day 5**:评估器测试 + README + 周自检
 
 **本周工程结构增量**(Day 1 建):
 
@@ -5450,5 +5450,7 @@ get_ticket_detail(ticketId)                → 工单详情
 | W4 | 工程化:traceId 日志、Token 算钱、指数退避重试、三级超时体系,22 单测全绿 | isRetryable 默认不认 RuntimeException;mvn test 假绿(surefire 太老,Tests run: 0) | 生产护甲全是后端基本功的平移 |
 | W5 | project01:摄入流水线——DocumentLoader(.md/.pdf+Tika)+ 手写 TextSplitter(800/100)+ Embedding 入库 + 10 单测离线全绿 | tika 聚合包缺 tika-core;@SpringBootTest 误跑 CommandLineRunner 真调 API;Document 包名撞车 | 切块是检索质量的天花板;假向量测管线,真质量留给评估 |
 | W6 | project01:检索+带引用回答——Retriever(分数观测)/ 回答模板(grounding+引用)/ 0.3 阈值拒答 / FakeRetriever 8 单测 + eval 题单 15+ | getScore() 判空兜底;假向量测不了命中率(改 FakeRetriever 分层);拒答文案要和模板一字不差 | 「检索到了什么」和「检索到的靠不靠谱」是两回事;该不知道就说不知道 |
+| W7 | project01:Spring AI 重构——ChatClient / QueryRewriter 追问改写 / @Tool agentic RAG + A/B 行为对比表 + 手写 vs 框架对照表 | 拒答机制在 agentic 路径被绕过:模型不调工具时代码层的 minScore 闸根本不执行,防幻觉退回 prompt 约束;min-score 0.3→0.37 | 框架省掉的是协议和循环的苦力,省不掉的是边界判断和兜底 |
+| W8 | project01:评估体系——dataset-50(17/17/16)+ LLM judge + 三指标 + 两遍跑批基线 95.00% + baseline.md + 评估器 19 单测全绿 | judge 判分口径漂移(同回答判 1 又判 0);生成端 temperature=0.3 导致三遍差 6pp;空回答是链路问题、不在 6 类失败模式里 | 基线的意义是被超越,不是被展览;假的评估比没有评估更危险 |
 ...（每周日填写,16 周后这就是你的转行叙事素材）
 ```
