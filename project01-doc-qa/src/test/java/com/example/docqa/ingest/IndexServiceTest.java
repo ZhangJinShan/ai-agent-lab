@@ -26,6 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class IndexServiceTest {
 
+    private static final int CHUNK_SIZE = 800;
+
+    private static final int OVERLAP = 100;
+
     @Test
     void 首次启动全量向量化并持久化(@TempDir Path dir) throws IOException {
         Path docs = prepareDocs(dir);
@@ -33,7 +37,7 @@ class IndexServiceTest {
         CountingEmbeddingModel model = new CountingEmbeddingModel();
         SimpleVectorStore store = SimpleVectorStore.builder(model).build();
 
-        newService(docs, index, store, "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, store, "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(2, model.documentEmbeds);
         assertEquals(2, allTexts(store).size());
@@ -47,12 +51,12 @@ class IndexServiceTest {
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
         SimpleVectorStore firstStore = SimpleVectorStore.builder(first).build();
-        newService(docs, index, firstStore, "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, firstStore, "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
         List<String> before = allTexts(firstStore);
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        newService(docs, index, secondStore, "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, secondStore, "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(0, second.documentEmbeds);
         assertEquals(before, allTexts(secondStore));
@@ -63,12 +67,12 @@ class IndexServiceTest {
         Path docs = prepareDocs(dir);
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
-        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
         Files.writeString(docs.resolve("甲.md"), "## 甲\n" + "c".repeat(100));
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        newService(docs, index, secondStore, "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, secondStore, "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(1, second.documentEmbeds);
         List<String> texts = allTexts(secondStore);
@@ -83,13 +87,13 @@ class IndexServiceTest {
         Path docs = prepareDocs(dir);
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
-        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
         Files.delete(docs.resolve("乙.md"));
         Files.writeString(docs.resolve("丙.md"), "## 丙\n" + "d".repeat(100));
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        newService(docs, index, secondStore, "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, secondStore, "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(1, second.documentEmbeds);
         List<String> texts = allTexts(secondStore);
@@ -104,11 +108,11 @@ class IndexServiceTest {
         Path docs = prepareDocs(dir);
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
-        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        newService(docs, index, secondStore, "m2", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, secondStore, "m2", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(2, second.documentEmbeds);
         assertEquals(2, allTexts(secondStore).size());
@@ -119,11 +123,11 @@ class IndexServiceTest {
         Path docs = prepareDocs(dir);
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
-        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        TextSplitter changedSplitter = new TextSplitter() {
+        TextSplitter changedSplitter = new TextSplitter(CHUNK_SIZE, OVERLAP) {
             @Override
             public String configKey() {
                 return "changed";
@@ -140,11 +144,11 @@ class IndexServiceTest {
         Path docs = prepareDocs(dir);
         Path index = dir.resolve("index");
         CountingEmbeddingModel first = new CountingEmbeddingModel();
-        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter()).ensureIndexed();
+        newService(docs, index, SimpleVectorStore.builder(first).build(), "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         CountingEmbeddingModel second = new CountingEmbeddingModel();
         SimpleVectorStore secondStore = SimpleVectorStore.builder(second).build();
-        newService(docs, index, secondStore, "m1", true, new TextSplitter()).ensureIndexed();
+        newService(docs, index, secondStore, "m1", true, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
 
         assertEquals(2, second.documentEmbeds);
         assertEquals(2, allTexts(secondStore).size());

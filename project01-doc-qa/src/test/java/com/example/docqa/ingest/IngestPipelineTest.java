@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class IngestPipelineTest {
 
+
+
     @Test
     void 流水线串接_六块入库_元数据正确(@TempDir Path dir) throws IOException {
         // 造文档:每篇的切块数可手算
@@ -37,7 +39,7 @@ class IngestPipelineTest {
 
         // ① 加载 ② 切割(ingest.Document 与 Spring 的 Document 同名,这里用全限定)
         List<com.example.docqa.ingest.Document> docs = new DocumentLoader(dir.toString()).loadAll();
-        TextSplitter splitter = new TextSplitter();
+        TextSplitter splitter = new TextSplitter(800, 100);
         List<Chunk> chunks = new ArrayList<>();
         for (com.example.docqa.ingest.Document doc : docs) {
             chunks.addAll(splitter.split(doc));

@@ -11,9 +11,14 @@ import java.util.regex.Pattern;
  **/
 public class TextSplitter {
 
-    private static final int MAX_CHUNK_SIZE = 800;   // 块上限(字)
+    private final int MAX_CHUNK_SIZE;   // 块上限(字)
 
-    private static final int OVERLAP = 100;          // 相邻块重叠(字)
+    private final int OVERLAP;          // 相邻块重叠(字)
+
+    public TextSplitter(int MAX_CHUNK_SIZE, int OVERLAP) {
+        this.MAX_CHUNK_SIZE = MAX_CHUNK_SIZE;
+        this.OVERLAP = OVERLAP;
+    }
 
     /**
      * 标题行判定:#~###### 后跟空白才算(markdown 规范)。

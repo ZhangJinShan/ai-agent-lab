@@ -28,7 +28,16 @@ doc-qa:
     doc: false
     chat: false
     eval: true
-  retrieval:
+  chunk:
+    size: 800 # 块大小上限
+    overlap: 100 # 相邻块重叠大小
+  retrieve:
     top-k: 5
     min-score: 0.37 # 拒答阈值
+  answer:
+    prompt-version: v1
+  eval:
+    dataset: eval/dataset-50.jsonl
+    output: eval/results-w9-reproduce-run1.md
   max-message: 20
+

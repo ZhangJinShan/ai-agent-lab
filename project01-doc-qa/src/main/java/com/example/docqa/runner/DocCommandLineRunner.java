@@ -1,5 +1,6 @@
 package com.example.docqa.runner;
 
+import com.example.docqa.config.DocQaProperties;
 import com.example.docqa.ingest.IndexService;
 import com.example.docqa.qa.AnswerService;
 import com.example.docqa.qa.ChatClientAnswerGenerator;
@@ -13,7 +14,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -44,16 +44,15 @@ public class DocCommandLineRunner implements CommandLineRunner {
     public DocCommandLineRunner(IndexService indexService,
                                 VectorStore vectorStore,
                                 @Qualifier(value = "chatClient") ChatClient chatClient,
-                                @Value("${doc-qa.retrieval.top-k:5}") int topK,
-                                @Value("${doc-qa.retrieval.min-score:0.37}") double minScore,
+                                DocQaProperties props,
                                 QueryRewriter queryRewriter,
                                 ChatMemory chatMemory,
                                 @Qualifier(value = "agenticClient") ChatClient agenticClient) {
         this.indexService = indexService;
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
-        this.topK = topK;
-        this.minScore = minScore;
+        this.topK = props.getRetrieve().getTopK();
+        this.minScore = props.getRetrieve().getMinScore();
         this.queryRewriter = queryRewriter;
         this.chatMemory = chatMemory;
         this.agenticClient = agenticClient;

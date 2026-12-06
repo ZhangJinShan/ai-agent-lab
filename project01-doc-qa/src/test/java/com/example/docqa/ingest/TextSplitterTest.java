@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
  **/
 public class TextSplitterTest {
 
-    private final TextSplitter splitter = new TextSplitter();
+    private final TextSplitter splitter = new TextSplitter(800, 100);
 
     @Test
     void 普通文档_三个小节_各切一块() {

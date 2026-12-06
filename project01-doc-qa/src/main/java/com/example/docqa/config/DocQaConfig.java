@@ -1,6 +1,7 @@
 package com.example.docqa.config;
 
 import com.example.docqa.ingest.DocumentLoader;
+import com.example.docqa.ingest.IndexService;
 import com.example.docqa.ingest.TextSplitter;
 import com.example.docqa.qa.QueryRewriter;
 import org.springframework.ai.chat.client.ChatClient;
@@ -16,46 +17,57 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * @author zhangjinshan
- * @description: 文档 QA 相关 Bean 的集中配置
+ * @description: 文档 QA 相关 Bean 的集中配置(参数统一来自 DocQaProperties)
  * @create: 2026/11/1
  **/
 @Configuration
 public class DocQaConfig {
 
-	@Bean
-	DocumentLoader documentLoader(@Value("${doc-qa.docs-dir}") String dir) {
-		return new DocumentLoader(dir);
-	}
+    @Bean
+    DocumentLoader documentLoader(DocQaProperties props) {
+        return new DocumentLoader(props.getDocsDir());
+    }
 
-	@Bean
-	TextSplitter textSplitter() {
-		return new TextSplitter();
-	}
+    @Bean
+    TextSplitter textSplitter(DocQaProperties props) {
+        return new TextSplitter(props.getChunk().getSize(), props.getChunk().getOverlap());
+    }
 
-	@Bean
-	SimpleVectorStore vectorStore(EmbeddingModel embeddingModel) {
-		return SimpleVectorStore.builder(embeddingModel).build();
-	}
+    @Bean
+    IndexService indexService(DocumentLoader loader,
+                              TextSplitter splitter,
+                              SimpleVectorStore vectorStore,
+                              DocQaProperties props,
+                              @Value("${spring.ai.openai.embedding.model}") String embeddingModel) {
+        return new IndexService(loader, splitter, vectorStore,
+                props.getDocsDir(), embeddingModel,
+                props.getIndex().getDir(), props.getIndex().isRebuild());
+    }
 
-	@Bean
-	ChatMemory chatMemory(@Value("${doc-qa.max-message:20}") int maxMessages){
-		return MessageWindowChatMemory.builder().maxMessages(maxMessages).build();
-	}
+    @Bean
+    SimpleVectorStore vectorStore(EmbeddingModel embeddingModel) {
+        return SimpleVectorStore.builder(embeddingModel).build();
+    }
 
-	@Bean
-	QueryRewriter queryRewriter(ChatModel chatModel, ChatMemory chatMemory){
-		return new QueryRewriter(chatModel, chatMemory);
-	}
+    @Bean
+    ChatMemory chatMemory(DocQaProperties props) {
+        return MessageWindowChatMemory.builder().maxMessages(props.getMaxMessage()).build();
+    }
 
-	@Bean(name = "chatClient")
-	ChatClient chatClient(ChatModel chatModel, ChatMemory chatMemory) {
-		return ChatClient.builder(chatModel)
-				.defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-				.build();
-	}
+    @Bean
+    QueryRewriter queryRewriter(ChatModel chatModel, ChatMemory chatMemory){
+        return new QueryRewriter(chatModel, chatMemory);
+    }
 
-	@Bean(name = "agenticClient")
-	ChatClient agenticClient(ChatModel chatModel){
-		return ChatClient.builder(chatModel).build();
-	}
+    @Bean(name = "chatClient")
+    ChatClient chatClient(ChatModel chatModel, ChatMemory chatMemory) {
+        return ChatClient.builder(chatModel)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                .build();
+    }
+
+    @Bean(name = "agenticClient")
+    ChatClient agenticClient(ChatModel chatModel){
+        return ChatClient.builder(chatModel).build();
+    }
 }

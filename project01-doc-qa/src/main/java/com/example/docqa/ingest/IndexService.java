@@ -2,8 +2,6 @@ package com.example.docqa.ingest;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -24,11 +22,10 @@ import java.util.Map;
 /**
  * @author zhangjinshan
  * @description: 索引维护:vector-store.json 存向量,index-manifest.json 存文档指纹与切块参数;
- *               只重切/向量化变化的文档。
+ *               只重切/向量化变化的文档。参数在构造器传入,bean 由 DocQaConfig 装配
  * @create: 2026/12/2
  **/
 @Slf4j
-@Service
 public class IndexService {
 
     /** 向量库快照:文本 + metadata + 向量,由 SimpleVectorStore.save 写出 */
@@ -63,10 +60,10 @@ public class IndexService {
     public IndexService(DocumentLoader loader,
                         TextSplitter splitter,
                         SimpleVectorStore vectorStore,
-                        @Value("${doc-qa.docs-dir}") String docsDir,
-                        @Value("${spring.ai.openai.embedding.model}") String embeddingModel,
-                        @Value("${doc-qa.index.dir:.doc-qa-index}") String indexDir,
-                        @Value("${doc-qa.index.rebuild:false}") boolean rebuild) {
+                        String docsDir,
+                        String embeddingModel,
+                        String indexDir,
+                        boolean rebuild) {
         this.loader = loader;
         this.splitter = splitter;
         this.vectorStore = vectorStore;
