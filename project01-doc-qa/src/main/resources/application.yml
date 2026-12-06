@@ -38,6 +38,6 @@ doc-qa:
     prompt-version: v1
   eval:
     dataset: eval/dataset-50.jsonl
-    output: eval/results-w9-reproduce-run1.md
+    output: eval/results-w9-baseline-v2-run2.md
   max-message: 20
 

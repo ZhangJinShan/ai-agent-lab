@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.nio.file.Path;
+
 /**
  * @author zhangjinshan
  * @description: 文档 QA 相关 Bean 的集中配置(参数统一来自 DocQaProperties)
@@ -39,9 +41,11 @@ public class DocQaConfig {
                               SimpleVectorStore vectorStore,
                               DocQaProperties props,
                               @Value("${spring.ai.openai.embedding.model}") String embeddingModel) {
+        // 索引按切块参数分目录:不同实验参数的库并存,切换参数免重建
+        Path paramDir = Path.of(props.getIndex().getDir(), splitter.configKey());
         return new IndexService(loader, splitter, vectorStore,
                 props.getDocsDir(), embeddingModel,
-                props.getIndex().getDir(), props.getIndex().isRebuild());
+                paramDir.toString(), props.getIndex().isRebuild());
     }
 
     @Bean
