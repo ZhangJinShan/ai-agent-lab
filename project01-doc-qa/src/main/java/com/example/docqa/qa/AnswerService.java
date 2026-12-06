@@ -1,5 +1,6 @@
 package com.example.docqa.qa;
 
+import com.example.docqa.prompt.AnswerPromptLoader;
 import com.example.docqa.retriever.RetrievedChunk;
 import com.example.docqa.retriever.Retriever;
 import com.example.docqa.tool.Fragments;
@@ -13,21 +14,13 @@ import java.util.List;
 
 /**
  * @author zhangjinshan
- * @description: 问答主链路：检索 → 拼引用片段 → 调用 chat → 带引用回答
+ * @description: 问答主链路：检索 → 拼引用片段 → 调用 chat → 带引用回答;
+ *               回答模板来自 prompts/answer-{version}.md,按 doc-qa.answer.prompt-version 加载
  * @create: 2026/11/1
  **/
 public class AnswerService {
 
     private final static Logger logger = LoggerFactory.getLogger(AnswerService.class);
-
-    public static final String SYSTEM_TEMPLATE = """
-            你是团队文档助手。
-            规则:
-            1. 仅根据提供的文档片段回答问题,不要使用片段以外的知识
-            2. 每个论断后面标注引用,如 [来源:接口文档.md#登录接口]
-            3. 如果片段只有默认值或部分约束、没有问到的确定值,第一行必须原文输出「文档中没有相关内容」,之后才允许补充说明，且不能把默认值当答案
-            4. 列全片段中与问题相关的数值、单位、错误码、上限/阈值、例外条件和注意事项，不要为了简洁省略
-            """;
 
     private final Retriever retriever;
 
@@ -42,6 +35,8 @@ public class AnswerService {
 
     private final ChatMemory chatMemory;
 
+    private final String systemTemplate;
+
     public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore) {
        this(retriever, answerGenerator, minScore, "default");
     }
@@ -54,13 +49,19 @@ public class AnswerService {
         this(retriever, answerGenerator, minScore, conversationId, queryRewriter, null);
     }
 
+    /** 短构造器默认 v1 模板,供测试用;生产装配一律走 7 参构造器显式传版本化模板 */
     public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore, String conversationId, QueryRewriter queryRewriter, ChatMemory chatMemory) {
+        this(retriever, answerGenerator, minScore, conversationId, queryRewriter, chatMemory, AnswerPromptLoader.load("v1"));
+    }
+
+    public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore, String conversationId, QueryRewriter queryRewriter, ChatMemory chatMemory, String systemTemplate) {
         this.retriever = retriever;
         this.answerGenerator = answerGenerator;
         this.minScore = minScore;
         this.conversationId = conversationId;
         this.queryRewriter = queryRewriter;
         this.chatMemory = chatMemory;
+        this.systemTemplate = systemTemplate;
     }
 
     public String answer(String question) {
@@ -85,8 +86,14 @@ public class AnswerService {
         String fragments = Fragments.format(chunks);
         // 3. 把 fragments + question 填进回答模板
         String userPrompt = buildUserPrompt(fragments, effectiveQuestion);
-        // 4. 调 chat, 拿回文本
-        return answerGenerator.generate(SYSTEM_TEMPLATE, userPrompt, conversationId);
+        // 4. 调 chat, 拿回文本。空响应偶发(v2 基线 id12 run2、v1 的 id47/48),重试一次;
+        //    仍空则原样返回——链路问题保持可观测,不伪装成拒答
+        String answer = answerGenerator.generate(systemTemplate, userPrompt, conversationId);
+        if (answer == null || answer.isBlank()) {
+            logger.warn("生成结果为空,重试 1 次: question={}", effectiveQuestion);
+            answer = answerGenerator.generate(systemTemplate, userPrompt, conversationId);
+        }
+        return answer;
     }
 
     /** 拒答不进模型,但要补这一轮对话,否则后续追问的记忆链断;测试用 3 参构造器没接记忆,跳过 */

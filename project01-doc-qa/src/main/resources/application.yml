@@ -35,9 +35,9 @@ doc-qa:
     top-k: 5
     min-score: 0.37 # 拒答阈值
   answer:
-    prompt-version: v1
+    prompt-version: v2
   eval:
     dataset: eval/dataset-50.jsonl
-    output: eval/results-w9-baseline-v2-run2.md
+    output: eval/results-run.md # 中性默认,防止不带参数启动覆盖基线留档;跑实验时命令行显式指定
   max-message: 20
 

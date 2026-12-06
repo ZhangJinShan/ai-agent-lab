@@ -144,4 +144,39 @@ public class AnswerServiceTest {
         assertEquals(0, fakeChat.callCount(), "补记忆不能变成调 chat");
     }
 
+    // ===== 空响应重试(任务 5:基线 id47/48/id12 出现过偶发空回答) =====
+
+    @Test
+    void 空响应_重试一次_第二次成功() {
+        var retriever = new FakeRetriever(Map.of(
+                "限流", List.of(new RetrievedChunk(
+                        "登录接口限流为 100 次/分钟", "接口文档.md", "登录接口", 0.82))
+        ));
+        var flakyChat = new FakeAnswerGenerator();
+        flakyChat.scriptAnswers("  ", "接口限流 100 次/分钟 [接口文档.md#登录接口]"); // 第一次空白,第二次正常
+        var service = new AnswerService(retriever, flakyChat, MIN_SCORE);
+
+        String result = service.answer("登录接口的限流是多少?");
+
+        assertFalse(result.isBlank(), "重试后应拿到正常回答");
+        assertEquals(2, flakyChat.callCount(), "空响应应触发恰好一次重试");
+    }
+
+    @Test
+    void 空响应_重试仍空_原样返回不伪装成拒答() {
+        var retriever = new FakeRetriever(Map.of(
+                "限流", List.of(new RetrievedChunk(
+                        "登录接口限流为 100 次/分钟", "接口文档.md", "登录接口", 0.82))
+        ));
+        var alwaysEmpty = new FakeAnswerGenerator();
+        alwaysEmpty.scriptAnswers("", ""); // 两轮都空
+        var service = new AnswerService(retriever, alwaysEmpty, MIN_SCORE);
+
+        String result = service.answer("登录接口的限流是多少?");
+
+        assertEquals("", result, "重试仍空原样返回,链路问题保持可观测");
+        assertNotEquals("文档中没有相关内容", result, "生成失败不能伪装成拒答");
+        assertEquals(2, alwaysEmpty.callCount(), "只重试一次,不无限重试");
+    }
+
 }

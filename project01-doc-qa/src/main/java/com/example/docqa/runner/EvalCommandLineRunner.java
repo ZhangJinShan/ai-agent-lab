@@ -2,6 +2,7 @@ package com.example.docqa.runner;
 
 import com.example.docqa.config.DocQaProperties;
 import com.example.docqa.eval.AnswerJudge;
+import com.example.docqa.prompt.AnswerPromptLoader;
 import com.example.docqa.eval.EvalRunner;
 import com.example.docqa.eval.RunSummary;
 import com.example.docqa.ingest.IndexService;
@@ -43,6 +44,9 @@ public class EvalCommandLineRunner implements CommandLineRunner {
 
     private final String outputPath;
 
+    /** 按 prompt-version 加载的回答模板;实验切版本只动配置 */
+    private final String answerTemplate;
+
     public EvalCommandLineRunner(IndexService indexService,
                                  VectorStore vectorStore,
                                  @Qualifier("agenticClient") ChatClient agenticClient,
@@ -54,12 +58,13 @@ public class EvalCommandLineRunner implements CommandLineRunner {
         this.minScore = props.getRetrieve().getMinScore();
         this.datasetPath = props.getEval().getDataset();
         this.outputPath = props.getEval().getOutput();
+        this.answerTemplate = AnswerPromptLoader.load(props.getAnswer().getPromptVersion());
     }
 
     @Override
     public void run(@NotNull String... args) throws Exception {
         Retriever retriever = initRetriever();
-        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(agenticClient), minScore);
+        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(agenticClient), minScore, "default", null, null, answerTemplate);
         EvalRunner runner = new EvalRunner(answerService, new AnswerJudge(agenticClient));
 
         RunSummary summary = runner.run(Path.of(datasetPath), Path.of(outputPath));

@@ -2,6 +2,7 @@ package com.example.docqa.runner;
 
 import com.example.docqa.config.DocQaProperties;
 import com.example.docqa.ingest.IndexService;
+import com.example.docqa.prompt.AnswerPromptLoader;
 import com.example.docqa.qa.AnswerService;
 import com.example.docqa.qa.ChatClientAnswerGenerator;
 import com.example.docqa.qa.QueryRewriter;
@@ -41,6 +42,9 @@ public class DocCommandLineRunner implements CommandLineRunner {
 
     private final ChatClient agenticClient;
 
+    /** 按 prompt-version 加载的回答模板;路径 A/B 共用同一份,控制变量 */
+    private final String answerTemplate;
+
     public DocCommandLineRunner(IndexService indexService,
                                 VectorStore vectorStore,
                                 @Qualifier(value = "chatClient") ChatClient chatClient,
@@ -56,6 +60,7 @@ public class DocCommandLineRunner implements CommandLineRunner {
         this.queryRewriter = queryRewriter;
         this.chatMemory = chatMemory;
         this.agenticClient = agenticClient;
+        this.answerTemplate = AnswerPromptLoader.load(props.getAnswer().getPromptVersion());
     }
 
     @Override
@@ -64,7 +69,7 @@ public class DocCommandLineRunner implements CommandLineRunner {
         Retriever retriever = initRetriever();
 
         // 路径 A
-        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(chatClient), minScore, "w7d4-A", queryRewriter, chatMemory);
+        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(chatClient), minScore, "w7d4-A", queryRewriter, chatMemory, answerTemplate);
 
         // 路径 B
         DocQaTools docQaTools = new DocQaTools(retriever, minScore);
@@ -81,7 +86,7 @@ public class DocCommandLineRunner implements CommandLineRunner {
             log.info("[A] {} → {}", q, a);
 
             String b = agenticClient.prompt()
-                    .system(AnswerService.SYSTEM_TEMPLATE)   // 同样的 system 规则,控制变量
+                    .system(answerTemplate)   // 与路径 A 同一份模板,控制变量
                     .user(q)
                     .tools(docQaTools)
                     .call().content();

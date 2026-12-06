@@ -1,5 +1,7 @@
 package com.example.docqa.qa;
 
+import java.util.ArrayDeque;
+import java.util.Queue;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -13,6 +15,9 @@ public class FakeAnswerGenerator implements AnswerGenerator {
 
     private String answer = "假回答";
 
+    /** 按次序吐出的预设回答,耗尽后回落到固定 answer;用于空响应重试等多次调用场景 */
+    private final Queue<String> scriptedAnswers = new ArrayDeque<>();
+
     private String lastSystem = "";
 
     private String lastUser = "";
@@ -22,7 +27,8 @@ public class FakeAnswerGenerator implements AnswerGenerator {
         callCounter.incrementAndGet();
         lastSystem = systemPrompt;
         lastUser = userPrompt;
-        return answer;
+        String scripted = scriptedAnswers.poll();
+        return scripted != null ? scripted : answer;
     }
 
     public int callCount(){
@@ -35,5 +41,11 @@ public class FakeAnswerGenerator implements AnswerGenerator {
 
     public void setAnswer(String answer){
         this.answer = answer;
+    }
+
+    public void scriptAnswers(String... answers){
+        for (String a : answers) {
+            scriptedAnswers.add(a);
+        }
     }
 }
