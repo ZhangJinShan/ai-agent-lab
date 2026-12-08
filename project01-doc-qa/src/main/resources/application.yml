@@ -28,6 +28,7 @@ doc-qa:
     doc: false
     chat: false
     eval: true
+    dump-scores: false # true=只做检索输出每题 top1 分数(阈值离线扫描用),需同时关掉 eval
   chunk:
     size: 800 # 块大小上限
     overlap: 100 # 相邻块重叠大小
