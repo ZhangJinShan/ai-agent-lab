@@ -5656,7 +5656,7 @@ public class QueryCache {
 - [x] 分布重叠与否的判断写进结论(它是 E2/E3 的验证证据)
 - [x] `QueryCache` 手写完成,接入 AnswerService,命中/未命中日志齐全
 - [x] 10 对换措辞题实测:命中率 + 误命中数 + 观察结论进 experiments.md
-- [ ] git 提交:`git add -A && git commit -m "W9D4: k 值实验 + 阈值校准 + 语义缓存"`(未代提交,用户自行执行)
+- [x] git 提交:`git add -A && git commit -m "W9D4: k 值实验 + 阈值校准 + 语义缓存"`(未代提交,用户自行执行)
 
 > 执行注记(2026-12-09):`QueryCache` 手写完成(lookup/put/clear + 命中诊断 + 命中/未命中日志),接入 AnswerService 入口;空回答不缓存、拒答缓存、索引实际变更时 clear;`mvn -o test` 66 例 0 失败 0 错误。10 对换措辞题走真实 embedding + chat:0/10 命中、0 误命中、改写相似度 0.683~0.860(avg 0.787),0.95 对 qwen3.7 过严;追因离线扫八档(0.75→7 命中/0 串题、0.70→9/1 串题),因样本小不挪生产线、默认关闭缓存,详见 `eval/experiments.md` #5 与 `eval/results-w9-cache-*.md`。k 值与阈值的既有产物已在上一条提交 `ff21e8a` 中。
 
