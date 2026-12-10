@@ -5325,7 +5325,7 @@ public class Metrics {
 - [x] **Day 1**:实验基建 —— 参数集中可切换 + 实验记录表
 - [x] **Day 2**:评估器修复(judge)+ 回答模板版本化 + 实验#1 prompt 对照 + 空回答兜底
 - [ ] **Day 3**:实验#2 —— 切块策略 400/800/1200(chunking-hypothesis 验证)
-- [ ] **Day 4**:实验#3/#4 —— k 值 3/5/10 + 拒答阈值校准 + 语义缓存(本周唯一的新代码)
+- [x] **Day 4**:实验#3/#4 —— k 值 3/5/10 + 拒答阈值校准 + 语义缓存(本周唯一的新代码)
 - [ ] **Day 5**:最终组合验证 + 优化报告 report.md + 项目一收尾
 
 **本周工程结构增量**:
@@ -5654,9 +5654,11 @@ public class QueryCache {
 - [x] 阈值离线扫描完成,五档对比表 + 选定值 + 理由进 experiments.md
 - [x] 新阈值写回配置,旧值的来历在记录里可追溯(0.3 拍的 → 0.37 观测调整 → 本次扫描定版)
 - [x] 分布重叠与否的判断写进结论(它是 E2/E3 的验证证据)
-- [ ] `QueryCache` 手写完成,接入 AnswerService,命中/未命中日志齐全
-- [ ] 10 对换措辞题实测:命中率 + 误命中数 + 观察结论进 experiments.md
-- [ ] git 提交:`git add -A && git commit -m "W9D4: k 值实验 + 阈值校准 + 语义缓存"`
+- [x] `QueryCache` 手写完成,接入 AnswerService,命中/未命中日志齐全
+- [x] 10 对换措辞题实测:命中率 + 误命中数 + 观察结论进 experiments.md
+- [ ] git 提交:`git add -A && git commit -m "W9D4: k 值实验 + 阈值校准 + 语义缓存"`(未代提交,用户自行执行)
+
+> 执行注记(2026-12-09):`QueryCache` 手写完成(lookup/put/clear + 命中诊断 + 命中/未命中日志),接入 AnswerService 入口;空回答不缓存、拒答缓存、索引实际变更时 clear;`mvn -o test` 66 例 0 失败 0 错误。10 对换措辞题走真实 embedding + chat:0/10 命中、0 误命中、改写相似度 0.683~0.860(avg 0.787),0.95 对 qwen3.7 过严;追因离线扫八档(0.75→7 命中/0 串题、0.70→9/1 串题),因样本小不挪生产线、默认关闭缓存,详见 `eval/experiments.md` #5 与 `eval/results-w9-cache-*.md`。k 值与阈值的既有产物已在上一条提交 `ff21e8a` 中。
 
 ---
 

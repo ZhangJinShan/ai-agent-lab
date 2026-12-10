@@ -27,6 +27,8 @@ public class DocQaProperties {
 
     private final Eval eval = new Eval();
 
+    private final Cache cache = new Cache();
+
     public String getDocsDir() {
         return docsDir;
     }
@@ -61,6 +63,10 @@ public class DocQaProperties {
 
     public Eval getEval() {
         return eval;
+    }
+
+    public Cache getCache() {
+        return cache;
     }
 
     public static class Chunk {
@@ -165,6 +171,30 @@ public class DocQaProperties {
 
         public void setOutput(String output) {
             this.output = output;
+        }
+    }
+
+    public static class Cache {
+
+        /** 默认关闭:评估跑批要保持无缓存的可比性,命中率实验用命令行显式打开 */
+        private boolean enabled = false;
+
+        private double similarityThreshold = 0.95;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public double getSimilarityThreshold() {
+            return similarityThreshold;
+        }
+
+        public void setSimilarityThreshold(double similarityThreshold) {
+            this.similarityThreshold = similarityThreshold;
         }
     }
 }

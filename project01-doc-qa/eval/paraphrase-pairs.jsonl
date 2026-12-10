@@ -1,0 +1,10 @@
+{"id": "p01", "type": "factual", "original": "登录接口的限流是多少?", "paraphrase": "同一个 IP 一分钟最多能调用几次登录接口?"}
+{"id": "p02", "type": "factual", "original": "密码连续错几次会锁定?锁定多久?", "paraphrase": "账号密码输错多少次会被锁,要锁多长时间?"}
+{"id": "p03", "type": "factual", "original": "修改密码有频率限制吗?", "paraphrase": "改密码一小时最多能操作几次?"}
+{"id": "p04", "type": "factual", "original": "read-timeout 的默认值是多少?", "paraphrase": "读取超时默认配的是多少秒?"}
+{"id": "p05", "type": "factual", "original": "Redis 连接池 max-active 的默认值是多少?", "paraphrase": "redis.pool.max-active 不显式配置时是多少?"}
+{"id": "p06", "type": "factual", "original": "短信验证码收不到时,可以引导用户用什么替代方案?", "paraphrase": "用户收不到短信验证码,有没有别的验证方式?"}
+{"id": "p07", "type": "factual", "original": "令牌刷新接口每分钟允许同一个用户调用多少次?", "paraphrase": "refreshToken 接口单用户一分钟的调用上限是多少?"}
+{"id": "p08", "type": "factual", "original": "P0 故障要求几分钟内响应?多久没止血要升级架构组?", "paraphrase": "最高级别故障多久要响应,多久没控制住要上报架构组?"}
+{"id": "p09", "type": "abstain", "original": "生产环境 Redis 实例的 maxclients 配置值是多少?", "paraphrase": "线上 Redis 最大客户端连接数配了多少?"}
+{"id": "p10", "type": "trap", "original": "switch.risk-control 默认关闭,要上线后手动开启风控吧?", "paraphrase": "风控开关是不是默认 off,得发布后再打开?"}

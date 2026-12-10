@@ -29,6 +29,7 @@ doc-qa:
     chat: false
     eval: true
     dump-scores: false # true=只做检索输出每题 top1 分数(阈值离线扫描用),需同时关掉 eval
+    cache-paraphrase: false # true=10 对换措辞题实测语义缓存命中率,需同时关掉 eval
   chunk:
     size: 800 # 块大小上限
     overlap: 100 # 相邻块重叠大小
@@ -37,6 +38,9 @@ doc-qa:
     min-score: 0.37 # 拒答阈值
   answer:
     prompt-version: v2
+  cache:
+    enabled: false # 评估跑批默认无缓存;命中率实验用 --doc-qa.cache.enabled=true 打开
+    similarity-threshold: 0.95
   eval:
     dataset: eval/dataset-50.jsonl
     output: eval/results-run.md # 中性默认,防止不带参数启动覆盖基线留档;跑实验时命令行显式指定

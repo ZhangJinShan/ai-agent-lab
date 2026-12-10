@@ -1,5 +1,6 @@
 package com.example.docqa.runner;
 
+import com.example.docqa.cache.QueryCache;
 import com.example.docqa.config.DocQaProperties;
 import com.example.docqa.eval.AnswerJudge;
 import com.example.docqa.prompt.AnswerPromptLoader;
@@ -47,10 +48,15 @@ public class EvalCommandLineRunner implements CommandLineRunner {
     /** 按 prompt-version 加载的回答模板;实验切版本只动配置 */
     private final String answerTemplate;
 
+    private final QueryCache queryCache;
+
+    private final boolean cacheEnabled;
+
     public EvalCommandLineRunner(IndexService indexService,
                                  VectorStore vectorStore,
                                  @Qualifier("agenticClient") ChatClient agenticClient,
-                                 DocQaProperties props) {
+                                 DocQaProperties props,
+                                 QueryCache queryCache) {
         this.indexService = indexService;
         this.vectorStore = vectorStore;
         this.agenticClient = agenticClient;
@@ -59,12 +65,15 @@ public class EvalCommandLineRunner implements CommandLineRunner {
         this.datasetPath = props.getEval().getDataset();
         this.outputPath = props.getEval().getOutput();
         this.answerTemplate = AnswerPromptLoader.load(props.getAnswer().getPromptVersion());
+        this.queryCache = queryCache;
+        this.cacheEnabled = props.getCache().isEnabled();
     }
 
     @Override
     public void run(@NotNull String... args) throws Exception {
         Retriever retriever = initRetriever();
-        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(agenticClient), minScore, "default", null, null, answerTemplate);
+        AnswerService answerService = new AnswerService(retriever, new ChatClientAnswerGenerator(agenticClient), minScore, "default", null, null, answerTemplate,
+                cacheEnabled ? queryCache : null);
         EvalRunner runner = new EvalRunner(answerService, new AnswerJudge(agenticClient));
 
         RunSummary summary = runner.run(Path.of(datasetPath), Path.of(outputPath));

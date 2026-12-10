@@ -1,5 +1,6 @@
 package com.example.docqa.qa;
 
+import com.example.docqa.cache.QueryCache;
 import com.example.docqa.prompt.AnswerPromptLoader;
 import com.example.docqa.retriever.RetrievedChunk;
 import com.example.docqa.retriever.Retriever;
@@ -11,6 +12,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * @author zhangjinshan
@@ -37,6 +39,9 @@ public class AnswerService {
 
     private final String systemTemplate;
 
+    /** 语义缓存,可选:评估跑批默认不接,换措辞实验显式传入 */
+    private final QueryCache queryCache;
+
     public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore) {
        this(retriever, answerGenerator, minScore, "default");
     }
@@ -55,6 +60,10 @@ public class AnswerService {
     }
 
     public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore, String conversationId, QueryRewriter queryRewriter, ChatMemory chatMemory, String systemTemplate) {
+        this(retriever, answerGenerator, minScore, conversationId, queryRewriter, chatMemory, systemTemplate, null);
+    }
+
+    public AnswerService(Retriever retriever, AnswerGenerator answerGenerator, double minScore, String conversationId, QueryRewriter queryRewriter, ChatMemory chatMemory, String systemTemplate, QueryCache queryCache) {
         this.retriever = retriever;
         this.answerGenerator = answerGenerator;
         this.minScore = minScore;
@@ -62,9 +71,19 @@ public class AnswerService {
         this.queryRewriter = queryRewriter;
         this.chatMemory = chatMemory;
         this.systemTemplate = systemTemplate;
+        this.queryCache = queryCache;
     }
 
     public String answer(String question) {
+
+        // 缓存按原始问题命中:改写依赖多轮上下文,同一句话在不同会话里可能不同答,故放在改写前
+        if (queryCache != null) {
+            Optional<String> cached = queryCache.lookup(question);
+            if (cached.isPresent()) {
+                recordTurn(question, cached.get());
+                return cached.get();
+            }
+        }
 
         // 改写后的独立问题走检索，后续链路不变
         String effectiveQuestion = (queryRewriter != null) ? queryRewriter.rewrite(conversationId, question) : question;
@@ -73,14 +92,14 @@ public class AnswerService {
         List<RetrievedChunk> chunks = retriever.retrieve(effectiveQuestion);
         if (chunks.isEmpty()) {
             logger.info("No chunks found for question {}", effectiveQuestion);
-            recordAbstain(question);
-            return "文档中没有相关内容";
+            recordTurn(question, "文档中没有相关内容");
+            return cache(question, "文档中没有相关内容");
         }
         logger.info("question={}, top_1.source={}, top_1.score={}", effectiveQuestion, chunks.get(0).source() + "#" + chunks.get(0).heading(), chunks.get(0).score());
         if (chunks.get(0).score() < this.minScore) {
             logger.info("拒答: question={}, top_1.score={}", effectiveQuestion, chunks.get(0).score());
-            recordAbstain(question);
-            return "文档中没有相关内容";
+            recordTurn(question, "文档中没有相关内容");
+            return cache(question, "文档中没有相关内容");
         }
         // 2. 拼 fragments → 每块格式[来源: {source}#{heading}]\n{text}\n\n
         String fragments = Fragments.format(chunks);
@@ -93,17 +112,24 @@ public class AnswerService {
             logger.warn("生成结果为空,重试 1 次: question={}", effectiveQuestion);
             answer = answerGenerator.generate(systemTemplate, userPrompt, conversationId);
         }
+        return cache(question, answer);
+    }
+
+    private String cache(String question, String answer) {
+        if (queryCache != null) {
+            queryCache.put(question, answer);
+        }
         return answer;
     }
 
-    /** 拒答不进模型,但要补这一轮对话,否则后续追问的记忆链断;测试用 3 参构造器没接记忆,跳过 */
-    private void recordAbstain(String question) {
+    /** 拒答/缓存命中不进模型,但要补这一轮对话,否则后续追问的记忆链断;没接记忆时跳过 */
+    private void recordTurn(String question, String answer) {
         if (chatMemory == null) {
             return;
         }
         chatMemory.add(conversationId, List.of(
                 new UserMessage(question),
-                new AssistantMessage("文档中没有相关内容")));
+                new AssistantMessage(answer)));
     }
 
     private String buildUserPrompt(String fragments, String question) {

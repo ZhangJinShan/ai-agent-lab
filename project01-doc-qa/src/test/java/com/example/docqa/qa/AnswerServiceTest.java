@@ -1,7 +1,10 @@
 package com.example.docqa.qa;
 
+import com.example.docqa.cache.FakeSemanticEmbeddingModel;
+import com.example.docqa.cache.QueryCache;
 import com.example.docqa.retriever.FakeRetriever;
 import com.example.docqa.retriever.RetrievedChunk;
+import com.example.docqa.retriever.Retriever;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
@@ -177,6 +180,80 @@ public class AnswerServiceTest {
         assertEquals("", result, "重试仍空原样返回,链路问题保持可观测");
         assertNotEquals("文档中没有相关内容", result, "生成失败不能伪装成拒答");
         assertEquals(2, alwaysEmpty.callCount(), "只重试一次,不无限重试");
+    }
+
+    // ===== 语义缓存:命中直接返回,不走检索/生成 =====
+
+    private AnswerService serviceWithCache(Retriever retriever, FakeAnswerGenerator generator, QueryCache cache) {
+        return new AnswerService(retriever, generator, MIN_SCORE, "default", null, null,
+                "测试模板", cache);
+    }
+
+    @Test
+    void 缓存命中_第二次不再调chat() {
+        var retriever = new FakeRetriever(Map.of(
+                "限流", List.of(new RetrievedChunk(
+                        "登录接口限流为 100 次/分钟", "接口文档.md", "登录接口", 0.82))
+        ));
+        var fakeChat = new FakeAnswerGenerator();
+        fakeChat.setAnswer("接口限流 100 次/分钟 [接口文档.md#登录接口]");
+        var cache = new QueryCache(new FakeSemanticEmbeddingModel(), 0.95);
+        var service = serviceWithCache(retriever, fakeChat, cache);
+
+        assertEquals("接口限流 100 次/分钟 [接口文档.md#登录接口]", service.answer("登录接口的限流是多少?"));
+        assertEquals("接口限流 100 次/分钟 [接口文档.md#登录接口]", service.answer("登录接口的限流是多少?"));
+
+        assertEquals(1, fakeChat.callCount(), "命中缓存不应再调 chat");
+        assertEquals(1, cache.hits());
+        assertEquals(1, cache.misses());
+    }
+
+    @Test
+    void 未接缓存_同问题两次都调chat() {
+        var retriever = new FakeRetriever(Map.of(
+                "限流", List.of(new RetrievedChunk("登录限流 100 次/分钟", "接口文档.md", "登录接口", 0.82))
+        ));
+        var fakeChat = new FakeAnswerGenerator();
+        var service = new AnswerService(retriever, fakeChat, MIN_SCORE);
+
+        service.answer("登录接口的限流是多少?");
+        service.answer("登录接口的限流是多少?");
+
+        assertEquals(2, fakeChat.callCount(), "没接缓存时行为不变");
+    }
+
+    @Test
+    void 空回答不写缓存_下次仍重试生成() {
+        var retriever = new FakeRetriever(Map.of(
+                "限流", List.of(new RetrievedChunk("登录限流 100 次/分钟", "接口文档.md", "登录接口", 0.82))
+        ));
+        var alwaysEmpty = new FakeAnswerGenerator();
+        alwaysEmpty.scriptAnswers("", "", "", "");
+        var cache = new QueryCache(new FakeSemanticEmbeddingModel(), 0.95);
+        var service = serviceWithCache(retriever, alwaysEmpty, cache);
+
+        service.answer("登录接口的限流是多少?");
+        service.answer("登录接口的限流是多少?");
+
+        assertEquals(4, alwaysEmpty.callCount(), "空回答不缓存,第二轮仍各重试一次");
+        assertEquals(0, cache.size());
+    }
+
+    @Test
+    void 拒答也缓存_第二次不再重复检索() {
+        var retriever = new FakeRetriever(Map.of(
+                "灰度", List.of(new RetrievedChunk("灰度相关描述", "配置说明.md", "开关配置", 0.18))
+        ));
+        var fakeChat = new FakeAnswerGenerator();
+        var cache = new QueryCache(new FakeSemanticEmbeddingModel(), 0.95);
+        var service = serviceWithCache(retriever, fakeChat, cache);
+
+        assertEquals("文档中没有相关内容", service.answer("服务支持灰度发布吗?"));
+        assertEquals("文档中没有相关内容", service.answer("服务支持灰度发布吗?"));
+
+        assertEquals(1, cache.size());
+        assertEquals(1, cache.hits());
+        assertEquals(0, fakeChat.callCount());
     }
 
 }

@@ -1,5 +1,7 @@
 package com.example.docqa.ingest;
 
+import com.example.docqa.cache.FakeSemanticEmbeddingModel;
+import com.example.docqa.cache.QueryCache;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.document.Document;
@@ -154,6 +156,27 @@ class IndexServiceTest {
         assertEquals(2, allTexts(secondStore).size());
     }
 
+    @Test
+    void 索引实际变更才清空语义缓存(@TempDir Path dir) throws IOException {
+        Path docs = prepareDocs(dir);
+        Path index = dir.resolve("index");
+        // 先建好索引,再放缓存条目:首次全量重建本来就该清缓存
+        newService(docs, index, SimpleVectorStore.builder(new CountingEmbeddingModel()).build(),
+                "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP)).ensureIndexed();
+        QueryCache cache = new QueryCache(new FakeSemanticEmbeddingModel(), 0.95);
+        cache.put("登录接口的限流是多少?", "旧答案");
+
+        newService(docs, index, SimpleVectorStore.builder(new CountingEmbeddingModel()).build(),
+                "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP), cache).ensureIndexed();
+        assertEquals(1, cache.size(), "索引无变更不该清缓存");
+
+        Files.writeString(docs.resolve("甲.md"), "## 甲\n" + "c".repeat(100));
+        newService(docs, index, SimpleVectorStore.builder(new CountingEmbeddingModel()).build(),
+                "m1", false, new TextSplitter(CHUNK_SIZE, OVERLAP), cache).ensureIndexed();
+
+        assertEquals(0, cache.size(), "文档变更重建后旧答案失效");
+    }
+
     private Path prepareDocs(Path dir) throws IOException {
         Path docs = dir.resolve("docs");
         Files.createDirectories(docs);
@@ -166,6 +189,12 @@ class IndexServiceTest {
                                     String modelName, boolean rebuild, TextSplitter splitter) {
         return new IndexService(new DocumentLoader(docs.toString()), splitter, store,
                 docs.toString(), modelName, index.toString(), rebuild);
+    }
+
+    private IndexService newService(Path docs, Path index, SimpleVectorStore store,
+                                    String modelName, boolean rebuild, TextSplitter splitter, QueryCache cache) {
+        return new IndexService(new DocumentLoader(docs.toString()), splitter, store,
+                docs.toString(), modelName, index.toString(), rebuild, cache);
     }
 
     private List<String> allTexts(SimpleVectorStore store) {

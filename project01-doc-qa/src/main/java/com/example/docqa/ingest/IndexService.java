@@ -1,5 +1,6 @@
 package com.example.docqa.ingest;
 
+import com.example.docqa.cache.QueryCache;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import tools.jackson.core.JacksonException;
@@ -55,6 +56,9 @@ public class IndexService {
     /** 手动强制全量重建,跳过缓存读取 */
     private final boolean rebuild;
 
+    /** 索引变了要清空语义缓存,老构造器不接缓存(测试用) */
+    private final QueryCache queryCache;
+
     private final JsonMapper jsonMapper = new JsonMapper();
 
     public IndexService(DocumentLoader loader,
@@ -64,6 +68,17 @@ public class IndexService {
                         String embeddingModel,
                         String indexDir,
                         boolean rebuild) {
+        this(loader, splitter, vectorStore, docsDir, embeddingModel, indexDir, rebuild, null);
+    }
+
+    public IndexService(DocumentLoader loader,
+                        TextSplitter splitter,
+                        SimpleVectorStore vectorStore,
+                        String docsDir,
+                        String embeddingModel,
+                        String indexDir,
+                        boolean rebuild,
+                        QueryCache queryCache) {
         this.loader = loader;
         this.splitter = splitter;
         this.vectorStore = vectorStore;
@@ -71,6 +86,7 @@ public class IndexService {
         this.embeddingModel = embeddingModel;
         this.indexDir = Paths.get(indexDir).toAbsolutePath().normalize();
         this.rebuild = rebuild;
+        this.queryCache = queryCache;
     }
 
     /**
@@ -151,6 +167,10 @@ public class IndexService {
         }
         writeIndex(vectorPath, manifestPath, states);
         log.info("索引全量重建完成: {} 篇, {} 块", docs.size(), springDocs.size());
+        // 库换了,旧答案失效
+        if (queryCache != null) {
+            queryCache.clear();
+        }
     }
 
     /**
@@ -205,6 +225,10 @@ public class IndexService {
         }
         if (!addDocs.isEmpty()) {
             vectorStore.add(addDocs);
+        }
+        // 库换了,旧答案失效
+        if (queryCache != null) {
+            queryCache.clear();
         }
         writeIndex(vectorPath, manifestPath, states);
         log.info("索引增量更新完成: 删除 {} 块, 新增 {} 块", removeIds.size(), addDocs.size());
