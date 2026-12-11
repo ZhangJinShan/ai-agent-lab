@@ -16,7 +16,7 @@ spring:
       base-url: https://llm-t434y2d2k03iub6z.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
       # chat / embedding 的模型名 Day 4 再填
       chat:
-        model: deepseek-v4.1-flash-1017
+        model: qwen4-max
       embedding:
         model: qwen3.7-text-embedding-flash
 doc-qa:
@@ -40,7 +40,7 @@ doc-qa:
     prompt-version: v2
   cache:
     enabled: false # 评估跑批默认无缓存;命中率实验用 --doc-qa.cache.enabled=true 打开
-    similarity-threshold: 0.95
+    similarity-threshold: 0.75 # 留出集 10/10 命中、0 误命中后定案(experiments.md #5);覆盖温和换措辞,激进改写仍会 miss
   eval:
     dataset: eval/dataset-50.jsonl
     output: eval/results-run.md # 中性默认,防止不带参数启动覆盖基线留档;跑实验时命令行显式指定

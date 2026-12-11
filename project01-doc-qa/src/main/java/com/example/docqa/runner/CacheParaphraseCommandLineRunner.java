@@ -38,10 +38,6 @@ import java.util.Objects;
 @Component
 public class CacheParaphraseCommandLineRunner implements CommandLineRunner {
 
-    private static final String PAIRS_PATH = "eval/paraphrase-pairs.jsonl";
-
-    private static final String OUTPUT_PATH = "eval/results-w9-cache-paraphrase.md";
-
     private static final String SCAN_PATH = "eval/results-w9-cache-threshold-scan.md";
 
     private final IndexService indexService;
@@ -63,12 +59,18 @@ public class CacheParaphraseCommandLineRunner implements CommandLineRunner {
     /** 只算 embedding 扫阈值,不调 chat:0.95 全未命中后的追因实验 */
     private final boolean embeddingsOnly;
 
+    private final String pairsPath;
+
+    private final String outputPath;
+
     public CacheParaphraseCommandLineRunner(IndexService indexService,
                                             VectorStore vectorStore,
                                             @Qualifier("agenticClient") ChatClient agenticClient,
                                             EmbeddingModel embeddingModel,
                                             DocQaProperties props,
-                                            @Value("${doc-qa.runner.cache-paraphrase.embeddings-only:false}") boolean embeddingsOnly) {
+                                            @Value("${doc-qa.runner.cache-paraphrase.embeddings-only:false}") boolean embeddingsOnly,
+                                            @Value("${doc-qa.runner.cache-paraphrase.pairs:eval/paraphrase-pairs.jsonl}") String pairsPath,
+                                            @Value("${doc-qa.runner.cache-paraphrase.output:eval/results-w9-cache-paraphrase.md}") String outputPath) {
         this.indexService = indexService;
         this.vectorStore = vectorStore;
         this.agenticClient = agenticClient;
@@ -78,6 +80,8 @@ public class CacheParaphraseCommandLineRunner implements CommandLineRunner {
         this.threshold = props.getCache().getSimilarityThreshold();
         this.answerTemplate = AnswerPromptLoader.load(props.getAnswer().getPromptVersion());
         this.embeddingsOnly = embeddingsOnly;
+        this.pairsPath = pairsPath;
+        this.outputPath = outputPath;
     }
 
     @Override
@@ -164,14 +168,14 @@ public class CacheParaphraseCommandLineRunner implements CommandLineRunner {
                 .append(" / max ").append(String.format("%.4f", simMax)).append('\n')
                 .append("- 缓存命中/未命中计数: ").append(cache.hits()).append('/').append(cache.misses()).append('\n');
 
-        Files.createDirectories(Path.of(OUTPUT_PATH).getParent());
-        Files.writeString(Path.of(OUTPUT_PATH), md.toString(), StandardCharsets.UTF_8);
-        log.info("缓存换措辞实测完成: 命中={}/{}, 误命中={}, 输出={}", hits, pairs.size(), falseHits, OUTPUT_PATH);
+        Files.createDirectories(Path.of(outputPath).getParent());
+        Files.writeString(Path.of(outputPath), md.toString(), StandardCharsets.UTF_8);
+        log.info("缓存换措辞实测完成: 命中={}/{}, 误命中={}, 输出={}", hits, pairs.size(), falseHits, outputPath);
     }
 
     private List<Pair> loadPairs(JsonMapper mapper) throws Exception {
         List<Pair> pairs = new ArrayList<>();
-        for (String line : Files.readAllLines(Path.of(PAIRS_PATH), StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(Path.of(pairsPath), StandardCharsets.UTF_8)) {
             if (!line.isBlank()) {
                 pairs.add(mapper.readValue(line, Pair.class));
             }
