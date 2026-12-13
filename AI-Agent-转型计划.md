@@ -3015,17 +3015,17 @@ uv add langgraph        # 或 claude-agent-sdk,二选一
 
 ### **第 5 周:文档摄入流水线**
 
-- [ ] `DocumentLoader`:读取目录下所有 .md/.pdf
-- [ ] `TextSplitter`(手写,不许用现成的):
+- [x] `DocumentLoader`:读取目录下所有 .md/.pdf
+- [x] `TextSplitter`(手写,不许用现成的):
   - Markdown 按 `##` 标题切,块上限 800 字,块间重叠 100 字
   - 每个块保留元数据:`source` 文件名、`heading` 所在标题、`chunkIndex`
   - **思考题**:切太大 retrieval 不准,切太小丢上下文,你打算怎么验证?把假设写下来,第 9 周用评估回答它
-- [ ] `IngestCommand`:命令行跑一遍摄入,打印「加载 N 篇 → 切出 M 块 → 入库」
+- [x] `IngestCommand`:命令行跑一遍摄入,打印「加载 N 篇 → 切出 M 块 → 入库」
 
 ### **第 6 周:检索 + 带引用的回答**
 
-- [ ] `Retriever`:问题 → embedding → top-k(先 k=5)→ 返回带元数据的块
-- [ ] **回答模板**(自己调,这是 prompt 工程的第一课):
+- [x] `Retriever`:问题 → embedding → top-k(先 k=5)→ 返回带元数据的块
+- [x] **回答模板**(自己调,这是 prompt 工程的第一课):
 
 ```
 你是团队文档助手。仅根据以下文档片段回答问题:
@@ -3039,13 +3039,13 @@ uv add langgraph        # 或 claude-agent-sdk,二选一
 问题:{question}
 ```
 
-- [ ] 「不知道」路径:检索分数低于阈值(k=5 的 top1 score < 0.3,先拍个数,第 9 周校准)时直接拒答
-- [ ] **单元测试**:构造 5 个「文档里有的问题」+ 3 个「文档里没有的幻觉诱导问题」,测「不知道」路径
+- [x] 「不知道」路径:检索分数低于阈值(k=5 的 top1 score < 0.3,先拍个数,第 9 周校准)时直接拒答
+- [x] **单元测试**:构造 5 个「文档里有的问题」+ 3 个「文档里没有的幻觉诱导问题」,测「不知道」路径
 
 ### **第 7 周:用 Spring AI 重构**
 
-- [ ] 把第 5–6 周的逻辑迁移到 Spring AI:`ChatClient` + `VectorStore` + `@Tool`(或 `MethodToolCallback`)
-- [ ] 对照表写进 README(面试必讲):
+- [x] 把第 5–6 周的逻辑迁移到 Spring AI:`ChatClient` + `VectorStore` + `@Tool`(或 `MethodToolCallback`)
+- [x] 对照表写进 README(面试必讲):
 
 | 你手写的                     | Spring AI 里对应            | 行为差异 |
 | ------------------------ | ------------------------ | ---- |
@@ -3054,7 +3054,7 @@ uv add langgraph        # 或 claude-agent-sdk,二选一
 | `ConversationMemory`     | `ChatMemory` / advisor   |      |
 | 自己拼 prompt               | `ChatClient` + template  |      |
 
-- [ ] 🐍 Python 对照:用 LlamaIndex 跑同一份文档的 RAG,对比检索结果差异
+- [x] 🐍 Python 对照:用 LlamaIndex 跑同一份文档的 RAG,对比检索结果差异
 
 ### **第 8 周:评估体系(项目含金量的一半在这里)**
 
@@ -3066,11 +3066,11 @@ uv add langgraph        # 或 claude-agent-sdk,二选一
 {"id": 3, "question": "如何把超时时间改成 1 小时?", "expected": "需指出文档中配置为 30s,不存在 1 小时的说法,引用配置说明.md", "type": "trap"}
 ```
 
-- [ ] `EvalRunner`:自动跑批,输出三个指标:
+- [x] `EvalRunner`:自动跑批,输出三个指标:
   1. **回答正确率**(用 LLM 当评委,judge prompt 里要求输出 0/1 + 理由)
   2. **引用准确率**(被引用的来源里真的含相关答案)
   3. **拒答正确率**(该说不知道的说了,不该说的没说)
-- [ ] 跑出**基线数字**存进 `eval/baseline.md`
+- [x] 跑出**基线数字**存进 `eval/baseline.md`
 
 ### **第 9 周:迭代优化**
 
@@ -3078,11 +3078,11 @@ uv add langgraph        # 或 claude-agent-sdk,二选一
 
 > 2026-12-06 修订:执行顺序按 baseline 失败模式证据调整为「prompt → 切块 → k/阈值 → 缓存」,详见第 9 周详细章节的执行顺序说明。
 
-- [ ] 切块策略(块大小 400/800/1200 对比)
-- [ ] k 值(3/5/10)
-- [ ] prompt(有无引用格式要求)
-- [ ] 基于评估结果写**优化报告**:改了什么 → 指标变化 → 结论
-- [ ] 加缓存:相同问题(embedding 相似度 > 0.95)直接命中缓存,记录命中率
+- [x] 切块策略(块大小 400/800/1200 对比)
+- [x] k 值(3/5/10)
+- [x] prompt(有无引用格式要求)
+- [x] 基于评估结果写**优化报告**:改了什么 → 指标变化 → 结论
+- [x] 加缓存:相同问题(embedding 相似度 > 0.95)直接命中缓存,记录命中率
 
 ## 第 5 周:文档摄入流水线(项目一 · doc-qa)
 
@@ -3806,11 +3806,11 @@ project01 的 README(单模块 README,不是仓库根):
 
 ### 今天要干什么(每天约 2 小时,共 5 天)
 
-- [ ] **Day 1**:Retriever —— 检索封装(带分数和元数据)+ 应用形态改造
-- [ ] **Day 2**:带引用的回答 —— 回答模板 + ChatClient(prompt 工程第一课)
-- [ ] **Day 3**:「不知道」路径 —— 分数阈值拒答
-- [ ] **Day 4**:测试 —— 5 个「有答案」+ 3 个「幻觉诱导」
-- [ ] **Day 5**:README + 周自检 + 为第 8 周评估出题
+- [x] **Day 1**:Retriever —— 检索封装(带分数和元数据)+ 应用形态改造
+- [x] **Day 2**:带引用的回答 —— 回答模板 + ChatClient(prompt 工程第一课)
+- [x] **Day 3**:「不知道」路径 —— 分数阈值拒答
+- [x] **Day 4**:测试 —— 5 个「有答案」+ 3 个「幻觉诱导」
+- [x] **Day 5**:README + 周自检 + 为第 8 周评估出题
 
 **本周工程结构增量**(Day 1 建):
 

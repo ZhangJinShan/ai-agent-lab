@@ -17,8 +17,8 @@ public class CitationChecker {
 
     private static final Logger logger = LoggerFactory.getLogger(CitationChecker.class);
 
-    /** 回答模板约定的引用格式：[来源:文件#标题] —— 抽取用 **/
-    private static final Pattern CITATION = Pattern.compile("\\[来源:([^#\\]]+)#([^\\]]*)\\]");
+    /** 引用标注格式：[来源:文件#标题]，冒号接受半角或全角 —— 抽取用 **/
+    private static final Pattern CITATION = Pattern.compile("\\[来源[:：]([^#\\]]+)#([^\\]]*)\\]");
 
     public record Citation(String source, String heading){}
 

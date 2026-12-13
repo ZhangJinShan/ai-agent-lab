@@ -9,6 +9,7 @@
 - 数据集:dataset-50.jsonl v1(50 题:factual 17 / abstain 17 / trap 16)
 - judge prompt:v2 —— 新增规则 2「拒答开头后附文档已有事实不算编造,前提是不把事实当作所问答案本身」;v1 的判分口径漂移(id7 同回答不同分)由该规则消除
 - 留档:`results-w9-baseline-v2-run1.md`(第 1 遍)+ `results-w9-baseline-v2-run2.md`(第 2 遍)
+- 引用准确率口径:本节两遍数字由仅认半角冒号的旧正则算出,只在同口径内比较;修复后复测见 [report.md](report.md) 第六节
 
 ### 三指标(两遍均值)
 

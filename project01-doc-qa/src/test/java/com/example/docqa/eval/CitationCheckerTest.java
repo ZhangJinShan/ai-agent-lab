@@ -25,6 +25,25 @@ public class CitationCheckerTest {
     }
 
     @Test
+    void 全角冒号_抽取与命中() {
+        String answer = "限流 100 次/分钟 [来源：接口文档.md#登录接口]。";
+        List<CitationChecker.Citation> citations = CitationChecker.extract(answer);
+
+        assertEquals(1, citations.size());
+        assertEquals("接口文档.md", citations.get(0).source());
+        assertEquals("登录接口", citations.get(0).heading());
+        assertTrue(CitationChecker.isAccurate(answer, "接口文档.md#登录接口"));
+    }
+
+    @Test
+    void 半角全角混排_逐条命中() {
+        String answer = "[来源:接口文档.md#登录接口] [来源：配置说明.md#超时配置]";
+        assertEquals(2, CitationChecker.extract(answer).size());
+        assertTrue(CitationChecker.isAccurate(answer, "接口文档.md#登录接口"));
+        assertTrue(CitationChecker.isAccurate(answer, "配置说明.md#超时配置"));
+    }
+
+    @Test
     void heading走样_包含即命中() {
         String answer = "[来源:接口文档.md#登录接口(注意事项)]";
         assertTrue(CitationChecker.isAccurate(answer, "接口文档.md#登录接口"));
