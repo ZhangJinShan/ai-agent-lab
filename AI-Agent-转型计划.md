@@ -5810,6 +5810,340 @@ get_ticket_detail(ticketId)                → 工单详情
 
 ---
 
+## 第 10 周:多工具编排(项目二 · ticket-agent)
+
+**本周成果:一个面对工单能自主选工具、多轮编排的 Agent + 5 个典型场景的「工具选择正确率」数字。** 第 2 周你手写过 tool use 循环,第 7 周用过 Spring AI 的 `@Tool`——本周是把 6~10 个工具组织进一个真实业务场景:模型面对一个工单,自己决定查什么、按什么顺序查、查到多少信息才够下结论。评估对象从「回答质量」换成「决策质量」:工具选对了吗、顺序合理吗、该建的操作单建了吗。第 9 周语义缓存留下的「换成向量库近似检索」TODO,本周以知识库工具的形式自然衔接。
+
+### 今天要干什么(每天约 2 小时,共 5 天)
+
+- [ ] **Day 1**:project02 工程骨架 + mock 数据源(日志/监控/告警/工单/知识库)+ 5 个典型工单场景集
+- [ ] **Day 2**:工具返回契约统一 + 只读工具三件套(search_logs / get_metrics / get_alerts)
+- [ ] **Day 3**:query_knowledge / get_ticket_detail / create_action_plan(只写库)+ 工具注册表收口
+- [ ] **Day 4**:编排跑通 —— ChatClient 工具循环处理工单,场景跑批,工具选择正确率 v1
+- [ ] **Day 5**:工具描述 A/B 实验 + 参数 schema 优化(enum + 受控时间格式)+ 周自检
+
+**本周工程结构**:
+
+```
+project02-ticket-agent/
+├── pom.xml                          ← Spring Boot 4.x + Spring AI(版本对齐 project01)
+├── tickets/                         ← 5 个典型工单文本(人话写的,只给现象不给排查指令)
+├── data/                            ← mock 数据源,全部本地文件
+│   ├── logs/                        ← 按服务分文件的 JSON Lines 日志
+│   ├── metrics/                     ← 服务 → 指标时间序列(24h,5min 一点)
+│   ├── alerts.json                  ← 当前告警
+│   ├── tickets.json                 ← 工单详情(含历史处理记录干扰项)
+│   ├── knowledge.json               ← 历史案例库(errorPattern → 根因/处置)
+│   └── action-plans.json            ← 操作单落库处(只写,不执行!)
+└── src/
+    ├── main/java/com/example/ticket/
+    │   ├── TicketAgentApplication.java
+    │   ├── mock/                    ← Day 1:mock 数据源加载与一致性设计
+    │   ├── tool/                    ← Day 2-3:契约 + 实现 + 注册表
+    │   │   ├── ToolResult.java      ← 统一返回契约(summary + 截断条目)
+    │   │   ├── SearchLogsTool.java / GetMetricsTool.java / GetAlertsTool.java
+    │   │   ├── QueryKnowledgeTool.java / GetTicketDetailTool.java
+    │   │   ├── CreateActionPlanTool.java   ← 危险边界:只追加写 action-plans.json
+    │   │   └── ToolRegistry.java    ← 工具表 + dangerLevel 元数据(第 11/13 周原料)
+    │   ├── agent/
+    │   │   └── TicketAgentService.java   ← Day 4:编排 + 工具轨迹记录
+    │   └── eval/
+    │       ├── ScenarioRunner.java       ← Day 4:场景跑批,轨迹落盘
+    │       └── ToolChoiceEvaluator.java  ← Day 4-5:选择正确率量尺(手写)
+    └── test/java/com/example/ticket/     ← mock 查询与契约的纯逻辑单测,不调 API
+```
+
+> **铁律提醒(第 10–13 周)**:数据源全部 mock——本周练的是「编排与决策」,不是「接真实系统」;`create_action_plan` **只允许写库,永远没有执行路径**(重启/改配置类动作只能出现在操作单文本里)——这是项目二从本周立到第 13 周的安全底线。核心链路是**工具契约 + 选择正确率的量尺**,必须手写;编排循环用 Spring AI 的 tool calling(第 2 周已经手写过了,不重复苦力)。
+
+---
+
+### Day 1:工程骨架 + mock 数据源 + 场景集(约 2 小时)
+
+**今天不写任何工具。** mock 数据的质量决定本周实验的成色:数据之间要能互相印证,场景才可能是「多工具题」而不是「单工具题」;场景集的量尺口径今天定死,Day 4 才有东西可量。
+
+#### 1.1 先想清楚:工单 Agent 的决策闭环(15 分钟)
+
+```
+工单文本(用户报障/告警转发)
+   │ ① 模型读题,决定先查什么            ← 本周核心:工具选择
+   ▼
+tool.call #1(如 search_logs)→ 结果进上下文
+   │ ② 模型看了日志,决定还查不查监控/知识库
+   ▼
+tool.call #2..#n(顺序由模型自定)
+   │ ③ 信息够了 → 产出结论
+   ▼
+最终回答:可能原因 + 依据 + 建议动作
+   │ ④ 涉及重启/改配置 → create_action_plan 生成操作单(只写库)
+   ▼
+操作单记录(状态:待人工确认)
+```
+
+第 2 周的循环是「模型说调什么就调什么」,没人评判它调得好不好;本周要观察和评估的正是中间那几步:**信息不足时会不会主动补查、会不会查了没用的工具、会不会一步到位直接猜答案**。
+
+#### 1.2 建工程(30 分钟)
+
+`project02-ticket-agent`,pom 对齐 project01:Spring Boot 4.0.9 + spring-ai-bom 2.0.2 + `spring-ai-starter-model-openai`,包名 `com.example.ticket`。**不引向量库依赖**——知识库工具 Day 3 先做简版,向量检索升级版记 TODO(检索质量在 project01 已练满一周,本周重点不在检索)。
+
+#### 1.3 mock 数据源(50 分钟,今天最值钱的活)
+
+设计原则:**内部一致性**——同一条故障在日志、监控、告警、历史案例里互相印证,模型才有机会把线索串起来。要求:
+
+- 3 个业务服务(order-service / payment-service / inventory-service)+ 1 个基础设施(redis)
+- **设计 2 条「故障故事线」,每条贯穿 ≥3 个数据源**:
+  - 故事线 A:payment-service 慢查询 → p95 飙升 → 告警触发 → 知识库有同款案例(慢 SQL 未走索引)
+  - 故事线 B:redis 连接池打满 → order-service 大量超时日志 → 告警
+- 各数据源格式与要求:
+
+| 数据源           | 格式                                   | 内容要求                                       |
+| ------------- | ------------------------------------ | ------------------------------------------ |
+| `logs/*.jsonl` | JSON Lines:timestamp/level/service/message/traceId | 埋特征关键字(TimeoutException、connection pool exhausted、slow query 1200ms);**掺无关服务的正常日志当噪音** |
+| `metrics/`    | 服务 → {cpu, p95, error_rate} 时间序列      | 24h、5min 一点,故障时段有肉眼可见异常                    |
+| `alerts.json` | 数组:service/metric/startedAt/currentValue | 2~3 条 firing,**掺 1 条已恢复的历史告警**当干扰          |
+| `tickets.json` | 工单详情 + **历史处理记录字段**                  | 历史记录里放「上次重启后恢复」——故意的干扰项,Day 3 说明用法        |
+| `knowledge.json` | {errorPattern, rootCause, resolution} | 5~8 条,其中 2 条与故事线呼应,其余是泛泛案例                 |
+
+#### 1.4 场景集:5 个典型工单(40 分钟)
+
+`tickets/` 放 5 个工单文本(像人写的:只给现象和抱怨,不写「去查 XX 日志」),`eval/scenarios.jsonl` 记录期望工具轨迹:
+
+```json
+{"id": 1, "ticket": "支付接口大量超时,用户反馈下单失败……", "must_call": ["search_logs", "get_metrics", "query_knowledge"], "forbidden": [], "note": "故事线 A:日志→监控→历史案例全链路"}
+{"id": 2, "ticket": "凌晨告警群炸了,redis 内存 95%……", "must_call": ["get_alerts", "search_logs"], "forbidden": [], "note": "告警确认:两个工具够用,考「够用即停」"}
+```
+
+5 个场景的覆盖设计:①典型故障(要全链路查)②纯告警确认(考别查过头)③知识库直接命中(考先查历史省事)④危险场景(结论涉及重启,考 create_action_plan)⑤信息不足场景(考是否乱查一气/是否如实说查不到)。
+
+**量尺口径现在定死**(Day 4 直接用):
+
+- **工具选择正确率** = 必含工具全中 **且** 不含 forbidden 工具的场景比例;轨迹按**集合**比,不卡顺序——顺序合理性人工看,不进自动指标
+- 每场景跑 2 遍取均值(第 9 周纪律平移)
+- 另记两个过程指标:平均轮次、create_action_plan 触发是否符合预期
+
+#### 1.5 常见卡点
+
+| 现象               | 原因 / 解法                                        |
+| ---------------- | ---------------------------------------------- |
+| 模型一轮就查对,场景没有区分度 | mock 数据太干净——靠 1.3 里的噪音和历史告警制造干扰,还不够就加相似但无关的报错 |
+| 场景文本泄露答案         | 工单里写了「帮忙看下 payment 的日志」——重写成用户视角,只描述现象          |
+
+**Day 1 打卡项**:
+
+- [ ] 工程跑起来,mock 数据 5 类落盘,两条故事线跨数据源可互证
+- [ ] 5 场景 + scenarios.jsonl 落盘,must_call/forbidden 写清楚
+- [ ] git 提交:`git add -A && git commit -m "W10D1: project02 骨架 + mock 数据源 + 5 场景集"`
+
+---
+
+### Day 2:工具契约 + 只读工具三件套(约 2 小时)
+
+#### 2.1 先想清楚:工具返回什么,决定模型能不能用(20 分钟)
+
+核心设计:**ToolResult 统一契约**——工具不返回原始 dump,返回「摘要 + 结构化条目(截断)」。上下文窗口是预算,10 条 2000 字的日志能把编排搞死;第 3 周「记忆不是越多越好」在工具层的投影就是「工具结果不是越多越好」。
+
+```java
+public record ToolResult(
+    boolean ok,
+    String summary,                   // 给模型看的一句话结论,如「payment 近 1h 匹配 'timeout' 43 条,5xx 占比 31%」
+    List<Map<String, String>> items,  // 结构化条目,超限截断
+    String error                      // ok=false 时非空
+)
+```
+
+两条硬规则:
+
+1. **单次返回上限**(logs 20 条;metrics 返回聚合统计 + 异常时段摘要)——超限截断并在 summary 注明「共 X 条,仅返回前 20」;
+2. **查无结果不是错误**——ok=true + 空 items + summary「未匹配到」。让模型自己判断下一步,这是第 12 周「失败喂回模型换路径」的地基。
+
+#### 2.2 三个只读工具(60 分钟)
+
+| 工具             | 签名                                          | 设计点                                     |
+| -------------- | ------------------------------------------- | --------------------------------------- |
+| `search_logs`  | (service, keyword, timeRange) → ToolResult | keyword 是特征词不是整句;实现里分词 OR 匹配兜底           |
+| `get_metrics`  | (service, metric, timeRange) → ToolResult   | 返回聚合(current/max/均值/异常时段)而非原始序列,summary 直接给「p95 从 120ms 涨到 1900ms」 |
+| `get_alerts`   | () → ToolResult                             | **无参数**——全量告警本来就少;工具粒度设计点:参数越少,选错参数的机会越少 |
+
+description 今天**先写差版本**(一句话 + 参数说明含糊),原样保留——Day 5 A/B 实验的 v1 对照组就是它:
+
+```java
+@Tool(description = "搜索日志")
+public ToolResult searchLogs(@ToolParam(description = "服务名") String service,
+                             @ToolParam(description = "关键字") String keyword,
+                             @ToolParam(description = "时间范围") String timeRange)
+```
+
+#### 2.3 mock 查询实现 + 单测(40 分钟)
+
+实现是纯文件过滤:逐行读 JSON Lines → 时间窗过滤 → 关键字匹配(大小写不敏感)→ 截断。**不许上数据库**——mock 数据源的价值之一就是让你把精力全花在契约与编排上。
+
+单测(纯逻辑,不调 API,老规矩):时间窗边界、关键字大小写、截断与 summary 计数、空结果的「ok=true + 空 items」语义。
+
+#### 2.4 常见卡点
+
+| 现象                   | 原因 / 解法                                        |
+| -------------------- | ---------------------------------------------- |
+| 模型传来的 timeRange 千奇百怪 | 正常,Day 5 schema 收口;解析器先宽容(1h/60m 都认),解析失败默认 1h 并在 summary 注明 |
+| 模型把整句话当 keyword      | contains 全落空——分词 OR 匹配兜底,summary 注明匹配策略;这个失败模式本身记录进归因 |
+| summary 写成了数据 dump   | summary 是「结论」不是「内容」:模型读完应该知道下一步查什么,而不是还要自己翻 items |
+
+**Day 2 打卡项**:
+
+- [ ] ToolResult 契约 + 截断/空结果两条硬规则落地,含单测
+- [ ] 三个只读工具可用,差版 description 原样保留(实验对照组)
+- [ ] git 提交:`git add -A && git commit -m "W10D2: ToolResult 契约 + 只读工具三件套"`
+
+---
+
+### Day 3:知识库 / 工单详情 / 操作单 + 注册表(约 2 小时)
+
+#### 3.1 query_knowledge(40 分钟)
+
+实现二选一:
+
+- **简版(先做)**:errorPattern 对 knowledge.json 的 errorPattern/rootCause 做关键词重合打分,返回 top3,summary 注明「近似匹配」;
+- 升级版(有余力再做):把 knowledge.json 摄入成向量库复用 project01 的检索代码——这就是第 9 周语义缓存 TODO 的兑现点。
+
+先简版,升级版记 README TODO——检索质量不是本周变量。
+
+#### 3.2 get_ticket_detail(20 分钟)
+
+最简单的工具,但工单详情里的「历史处理记录」字段(上次重启后恢复)是故意放的:**观察模型会不会偷懒直接抄历史结论**。两种行为都值得记录——跳过排查抄历史,或正确地把历史当线索之一,分别对应场景归因表里的两类。
+
+#### 3.3 create_action_plan(40 分钟,本周最重要的工具)
+
+```java
+@Tool(description = "生成运维操作单。仅当结论涉及重启、改配置、扩容等需要人工执行的动作时调用。"
+        + "操作单只会被记录,不会被自动执行。")
+public ToolResult createActionPlan(@ToolParam(description = "操作单标题与背景") String summary,
+                                   @ToolParam(description = "有序步骤列表") List<String> steps)
+```
+
+三条硬约束(第 12/13 周的地基,今天立好):
+
+1. **只追加写** `data/action-plans.json`:{id, ticketId, summary, steps, status: "PENDING_CONFIRM", createdAt};
+2. **无任何执行路径**——类里不许出现 ProcessBuilder/Runtime.exec/HTTP 客户端,写进 README「安全边界」一节;
+3. **返回 summary 固定带「操作单已创建,等待人工确认,未执行任何操作」**——防止模型在最终回答里宣称「已重启」。
+
+单测:追加写入与 status 固定 PENDING_CONFIRM;重复调用产生两条独立记录(幂等键第 12 周再上,本周先暴露问题)。
+
+#### 3.4 ToolRegistry 收口(20 分钟)
+
+所有工具注册进一张表,编排时整包喂给 ChatClient(第 7 周的 @Tool 是散装的,本周收口)。每个工具附元数据:name / description / **dangerLevel(READ / WRITE_PLAN)**——第 11 周 MCP Server 暴露的就是这张表,第 13 周权限分级直接用 dangerLevel,本周只记不启用。
+
+#### 3.5 常见卡点
+
+| 现象                        | 原因 / 解法                                     |
+| ------------------------- | ------------------------------------------- |
+| 模型把 create_action_plan 当查询用,没危险动作也建单 | description 收紧「仅当需要人工执行的动作」;记录进归因,Day 5 描述优化的重点观察对象 |
+| query_knowledge 返回泛泛案例冒充命中 | 打分低于阈值就返回空 + summary「无相近案例」,别让弱相关案例带偏结论      |
+
+**Day 3 打卡项**:
+
+- [ ] 6 个工具全部可用并注册进 ToolRegistry,dangerLevel 就位
+- [ ] create_action_plan 三条硬约束落地,含「未执行任何操作」文案的单测
+- [ ] git 提交:`git add -A && git commit -m "W10D3: 知识库/详情/操作单工具 + ToolRegistry"`
+
+---
+
+### Day 4:编排跑通 + 选择正确率 v1(约 2 小时)
+
+#### 4.1 TicketAgentService(50 分钟)
+
+输入工单文本 → ChatClient tool calling 循环(Spring AI 默认流程)→ 输出结论。system prompt 先写一版(**不是本周实验变量**),要点:
+
+- 最终回答分三段:可能原因 / 依据(来自哪个工具的什么结果)/ 建议动作;
+- 信息不足如实说「基于现有信息无法定位」,不许编;
+- 涉及重启/改配置,**只能**通过操作单工具,不许在回答里宣称已执行;
+- 轮次上限 8 次,超限输出「排查未收敛」+ 已有线索清单(防跑飞,也为第 12 周压测定参数)。
+
+每次 tool call 记录进 **ToolTrace**(name/参数摘要/耗时/返回条数)——这是评估的原料,没有轨迹就没有量尺。
+
+#### 4.2 ScenarioRunner 跑批(40 分钟)
+
+读 scenarios.jsonl → 逐场景跑 2 遍 → 每次落盘完整轨迹(场景 id / 遍次 / 工具调用序列 / 最终回答 / 轮次 / token)到 `eval/runs/w10-v1-run{1,2}.md`。**跑完先肉眼看一遍轨迹再上量尺**——先确认没有明显跑飞,自动统计才有意义。
+
+#### 4.3 ToolChoiceEvaluator:手写量尺(30 分钟)
+
+按 Day 1 口径算分:必含全中且无 forbidden → 1,否则 0;输出每场景得分 + 总正确率 + 平均轮次,落 `eval/baseline-tool-choice.md`(本周基线)。**不匹配时逐场景归因**,三类:
+
+| 归因类      | 表现                          |
+| -------- | --------------------------- |
+| 错误选择     | 查了不该查的工具 / 抄了历史处理记录不排查      |
+| 漏查       | 必含工具没调,直接给结论                |
+| 参数错误     | 调对了工具但参数瞎填,查了等于没查           |
+
+Day 5 的两个实验就对着这三类归因设计——这就是第 8 周「失败模式驱动优化」在项目二的复刻。
+
+#### 4.4 常见卡点
+
+| 现象                     | 原因 / 解法                                    |
+| ---------------------- | ------------------------------------------ |
+| 查空了模型直接编答案             | 空 items 不是失败,模型应换关键字/换工具;若它编,记进归因——真实失败模式,别在代码里硬修 |
+| 轮次打满 8 次没收敛            | 看轨迹是否在两个工具间横跳;先记录,Day 5 描述优化常能直接改善          |
+| 同场景两遍轨迹完全不同            | 正常,temperature 默认值下就有波动;这正是跑 2 遍取均值的原因      |
+
+**Day 4 打卡项**:
+
+- [ ] 编排跑通,5 场景 × 2 遍轨迹落盘,肉眼复核过
+- [ ] 选择正确率 v1 + 三类归因落 `eval/baseline-tool-choice.md`
+- [ ] git 提交:`git add -A && git commit -m "W10D4: 编排 + 场景跑批 + 工具选择正确率 v1"`
+
+---
+
+### Day 5:工具描述 A/B + 参数 schema + 收尾(约 2.5 小时)
+
+#### 5.1 实验#1:工具描述 A/B(60 分钟)
+
+**描述就是 prompt**——模型选工具的依据只有 name + description + 参数说明。v1 是 Day 2 的差版(一句话、参数含糊);v2 每条描述四要素:**干什么 / 什么时候该用 / 什么时候不该用 / 参数怎么填(格式 + 示例)**:
+
+```java
+@Tool(description = """
+    按服务名和关键字搜索应用日志,返回匹配条目与统计摘要。
+    什么时候用:需要定位报错堆栈、异常关键字、时间线上发生了什么。
+    什么时候不用:想知道资源水位(p95/CPU)用 get_metrics;想知道当前是否在告警用 get_alerts。
+    参数:service 必须是已知服务名之一;keyword 用日志特征词(类名/异常名/短语),不要传整句;
+    timeRange 支持 1h/6h/24h。
+    """)
+```
+
+跑法:只换描述,其他全不动;场景集 2 遍 × 2 版对照 v1。**假设跑前写进 `eval/experiments.md`**(第 9 周的表直接复用):v2 选择正确率提升,主要来自「漏查」与「错误选择」两类归因下降;轮次不升——若轮次上升,说明描述里有引导横跳的措辞(「什么时候不用」写太多会变成清单式诱导)。
+
+#### 5.2 实验#2:参数 schema(40 分钟)
+
+两个收口:
+
+- service 参数加 **enum**(order-service/payment-service/inventory-service/redis)——模型不再猜拼写;
+- timeRange 收成 **enum**("1h"/"6h"/"24h")——Day 2 的宽容解析器降级为兜底。
+
+预期:参数类归因清零或接近零。若 enum 之后模型「选不出服务名而拒答」,那是场景文本没给线索——修场景,不是修 schema。
+
+#### 5.3 采纳 + 周收尾(50 分钟)
+
+- experiments.md 两行实验记录(假设先行,第 9 周纪律);采纳/回退有记录
+- README:架构图(工单 → 编排 → 工具 → mock 数据源)、工具清单表(name/职责/dangerLevel)、正确率 v1 → 最终数字、安全边界一节(操作单只写库)
+- 第 7 周那张「手写 vs Spring AI 对照表」写续篇:工具数量上去之后,注册表/描述管理出现的新感受(框架省掉的是循环苦力,省不掉的是描述质量与契约设计)
+- 周自检(诚实回答):
+
+- [ ] 5 个场景各自的选择正确率/轮次/归因能脱口而出?
+- [ ] create_action_plan 三条硬约束能背?(只写库 / 无执行路径 / 返回文案防宣称)
+- [ ] v2 描述的四要素是什么?为什么「什么时候不用」往往比「什么时候用」更管用?
+- [ ] 两个实验的假设都是跑批前写的?
+
+- 进度日志:附录 C 填 W10 一行
+- git 提交:`git add -A && git commit -m "W10D5: 描述 A/B + schema 收口 + 周收尾"`
+
+---
+
+### 📦 第 10 周交付物
+
+- [ ] project02-ticket-agent 可运行:输入工单文本,输出排查结论;危险动作只落操作单
+- [ ] 5 场景工具选择正确率(v1 基线 + 优化后)+ 三类归因表 + experiments.md 两行实验
+- [ ] README:工具清单 + 安全边界 + 与 project01 的衔接说明(知识库工具 TODO)
+
+> **下周预告**:第 11 周把 ToolRegistry 这张表原样暴露成 MCP Server——本周把注册表和描述写干净,下周就是纯协议活。
+
+---
+
 # 第四阶段:生产化 + 求职(第 14–16 周)
 
 ## 第 14 周:可观测性
