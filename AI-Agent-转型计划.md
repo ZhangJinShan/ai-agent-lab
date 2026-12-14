@@ -5749,9 +5749,9 @@ public class QueryCache {
 
 ### 📦 项目一交付物
 
-- [ ] 可运行服务(命令行或简单 Web 界面都行)+ 一份测试文档集
-- [ ] `eval/baseline.md` 与 `eval/report.md` —— **评估报告是你简历里最值钱的一行**
-- [ ] README:架构图、上面那张「手写 vs Spring AI 对照表」、你踩的 5 个坑
+- [x] 可运行服务(命令行或简单 Web 界面都行)+ 一份测试文档集
+- [x] `eval/baseline.md` 与 `eval/report.md` —— **评估报告是你简历里最值钱的一行**
+- [x] README:架构图、上面那张「手写 vs Spring AI 对照表」、你踩的 5 个坑
 
 ---
 
