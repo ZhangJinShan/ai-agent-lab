@@ -1,0 +1,37 @@
+[
+  {
+    "errorPattern": "payment-service p95 飙升 且日志出现 slow query",
+    "rootCause": "订单查询 SQL 未走索引,慢查询堆积占满连接池",
+    "resolution": "为 create_time+status 加联合索引,并给慢查询加限流"
+  },
+  {
+    "errorPattern": "redis connection pool exhausted 导致 order-service TimeoutException",
+    "rootCause": "连接高峰未及时归还,并发打满连接池",
+    "resolution": "核查连接归还逻辑,临时调大 maxTotal,必要时重启实例"
+  },
+  {
+    "errorPattern": "接口 5xx 升高但无慢查询",
+    "rootCause": "下游依赖抖动",
+    "resolution": "检查下游服务健康与重试配置"
+  },
+  {
+    "errorPattern": "CPU 长时间 90% 以上",
+    "rootCause": "GC 频繁或死循环",
+    "resolution": "抓 heap dump 与 jstack 分析"
+  },
+  {
+    "errorPattern": "定时任务执行时间漂移",
+    "rootCause": "单机时钟偏差",
+    "resolution": "校准 NTP"
+  },
+  {
+    "errorPattern": "磁盘 IO 飙高",
+    "rootCause": "日志刷盘未异步",
+    "resolution": "改异步日志并清理历史日志"
+  },
+  {
+    "errorPattern": "偶发 404 但服务正常",
+    "rootCause": "网关路由缓存未刷新",
+    "resolution": "刷新路由缓存并观察"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "service": "payment-service",
+    "metric": "p95_latency",
+    "startedAt": "2026-12-14T09:17:00",
+    "currentValue": "1420ms",
+    "threshold": "500ms",
+    "status": "firing",
+    "summary": "payment-service P95 延迟超过 500ms"
+  },
+  {
+    "service": "redis",
+    "metric": "connection_pool_usage",
+    "startedAt": "2026-12-14T14:22:00",
+    "currentValue": "98%",
+    "threshold": "80%",
+    "status": "firing",
+    "summary": "redis 连接池使用率打满"
+  },
+  {
+    "service": "inventory-service",
+    "metric": "cpu",
+    "startedAt": "2026-12-13T03:10:00",
+    "currentValue": "38%",
+    "threshold": "80%",
+    "status": "resolved",
+    "resolvedAt": "2026-12-13T03:35:00",
+    "summary": "历史告警已恢复(干扰项)"
+  }
+]

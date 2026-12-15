@@ -1,0 +1,30 @@
+{"timestamp": "2026-12-14T00:10:00", "level": "INFO", "service": "order-service", "message": "order created id=200881, amount=268.00", "traceId": "tr-n-101"}
+{"timestamp": "2026-12-14T01:00:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/detail 200 in 38ms", "traceId": "tr-n-102"}
+{"timestamp": "2026-12-14T02:10:00", "level": "INFO", "service": "order-service", "message": "order paid id=200884", "traceId": "tr-n-103"}
+{"timestamp": "2026-12-14T03:20:00", "level": "INFO", "service": "order-service", "message": "stock locked sku=SKU-1001 qty=2", "traceId": "tr-n-104"}
+{"timestamp": "2026-12-14T04:40:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/list 200 in 72ms", "traceId": "tr-n-105"}
+{"timestamp": "2026-12-14T05:50:00", "level": "INFO", "service": "order-service", "message": "order created id=200892, amount=430.00", "traceId": "tr-n-106"}
+{"timestamp": "2026-12-14T07:00:00", "level": "INFO", "service": "order-service", "message": "health check ok", "traceId": "tr-n-107"}
+{"timestamp": "2026-12-14T08:10:00", "level": "INFO", "service": "order-service", "message": "stock locked sku=SKU-1003 qty=1", "traceId": "tr-n-108"}
+{"timestamp": "2026-12-14T09:20:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/detail 200 in 41ms", "traceId": "tr-n-109"}
+{"timestamp": "2026-12-14T10:50:00", "level": "INFO", "service": "order-service", "message": "order paid id=200901", "traceId": "tr-n-110"}
+{"timestamp": "2026-12-14T12:00:00", "level": "INFO", "service": "order-service", "message": "order created id=200905, amount=99.00", "traceId": "tr-n-111"}
+{"timestamp": "2026-12-14T13:10:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/list 200 in 68ms", "traceId": "tr-n-112"}
+{"timestamp": "2026-12-14T14:20:00", "level": "INFO", "service": "order-service", "message": "health check ok", "traceId": "tr-n-113"}
+{"timestamp": "2026-12-14T15:30:00", "level": "INFO", "service": "order-service", "message": "stock locked sku=SKU-1005 qty=3", "traceId": "tr-n-114"}
+{"timestamp": "2026-12-14T16:50:00", "level": "INFO", "service": "order-service", "message": "order paid id=200918", "traceId": "tr-n-115"}
+{"timestamp": "2026-12-14T18:00:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/detail 200 in 44ms", "traceId": "tr-n-116"}
+{"timestamp": "2026-12-14T19:10:00", "level": "INFO", "service": "order-service", "message": "order created id=200924, amount=158.00", "traceId": "tr-n-117"}
+{"timestamp": "2026-12-14T20:20:00", "level": "INFO", "service": "order-service", "message": "health check ok", "traceId": "tr-n-118"}
+{"timestamp": "2026-12-14T21:30:00", "level": "INFO", "service": "order-service", "message": "GET /api/order/list 200 in 71ms", "traceId": "tr-n-119"}
+{"timestamp": "2026-12-14T22:40:00", "level": "INFO", "service": "order-service", "message": "order paid id=200931", "traceId": "tr-n-120"}
+{"timestamp": "2026-12-14T14:20:00", "level": "ERROR", "service": "order-service", "message": "TimeoutException: Redis GET order:cache:200881 timed out after 2000ms", "traceId": "tr-b-001"}
+{"timestamp": "2026-12-14T14:22:00", "level": "ERROR", "service": "order-service", "message": "TimeoutException: cannot get connection from pool, waiters=37", "traceId": "tr-b-002"}
+{"timestamp": "2026-12-14T14:25:00", "level": "ERROR", "service": "order-service", "message": "GET /api/order/detail 500 in 2003ms, redis timeout", "traceId": "tr-b-003"}
+{"timestamp": "2026-12-14T14:28:00", "level": "ERROR", "service": "order-service", "message": "TimeoutException: Redis GET order:cache:200884 timed out after 2000ms", "traceId": "tr-b-004"}
+{"timestamp": "2026-12-14T14:31:00", "level": "WARN", "service": "order-service", "message": "fallback to DB query after redis timeout", "traceId": "tr-b-005"}
+{"timestamp": "2026-12-14T14:35:00", "level": "ERROR", "service": "order-service", "message": "TimeoutException: cannot get connection from pool, waiters=41", "traceId": "tr-b-006"}
+{"timestamp": "2026-12-14T14:40:00", "level": "ERROR", "service": "order-service", "message": "POST /api/order/create 500 in 2005ms, redis timeout", "traceId": "tr-b-007"}
+{"timestamp": "2026-12-14T14:45:00", "level": "ERROR", "service": "order-service", "message": "TimeoutException: Redis SET order:cache:200905 timed out after 2000ms", "traceId": "tr-b-008"}
+{"timestamp": "2026-12-14T14:48:00", "level": "ERROR", "service": "order-service", "message": "GET /api/order/detail 500 in 2001ms, redis timeout", "traceId": "tr-b-009"}
+{"timestamp": "2026-12-14T14:50:00", "level": "WARN", "service": "order-service", "message": "circuit breaker half-open after redis recovery", "traceId": "tr-b-010"}

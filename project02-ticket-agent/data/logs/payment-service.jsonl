@@ -1,0 +1,24 @@
+{"timestamp": "2026-12-14T00:05:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100231, amount=268.00", "traceId": "tr-n-001"}
+{"timestamp": "2026-12-14T00:40:00", "level": "INFO", "service": "payment-service", "message": "health check ok, pool active=12", "traceId": "tr-n-002"}
+{"timestamp": "2026-12-14T01:15:00", "level": "INFO", "service": "payment-service", "message": "GET /api/pay/status 200 in 45ms", "traceId": "tr-n-003"}
+{"timestamp": "2026-12-14T02:00:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100235, amount=99.00", "traceId": "tr-n-004"}
+{"timestamp": "2026-12-14T02:40:00", "level": "INFO", "service": "payment-service", "message": "reconcile job finished, 0 mismatch", "traceId": "tr-n-005"}
+{"timestamp": "2026-12-14T03:30:00", "level": "INFO", "service": "payment-service", "message": "health check ok, pool active=9", "traceId": "tr-n-006"}
+{"timestamp": "2026-12-14T04:15:00", "level": "INFO", "service": "payment-service", "message": "GET /api/pay/status 200 in 51ms", "traceId": "tr-n-007"}
+{"timestamp": "2026-12-14T05:10:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100244, amount=430.00", "traceId": "tr-n-008"}
+{"timestamp": "2026-12-14T09:15:00", "level": "ERROR", "service": "payment-service", "message": "slow query 1200ms: SELECT * FROM payment_order WHERE status=? AND create_time>?", "traceId": "tr-a-001"}
+{"timestamp": "2026-12-14T09:20:00", "level": "ERROR", "service": "payment-service", "message": "slow query 1530ms: SELECT * FROM payment_order WHERE status=? AND create_time>?", "traceId": "tr-a-002"}
+{"timestamp": "2026-12-14T09:25:00", "level": "WARN", "service": "payment-service", "message": "connection pool usage 91%, active=91 max=100", "traceId": "tr-a-003"}
+{"timestamp": "2026-12-14T09:30:00", "level": "ERROR", "service": "payment-service", "message": "slow query 1680ms: SELECT * FROM payment_order WHERE status=? AND create_time>?", "traceId": "tr-a-004"}
+{"timestamp": "2026-12-14T09:35:00", "level": "ERROR", "service": "payment-service", "message": "POST /api/pay/confirm 500 in 2002ms, downstream timeout", "traceId": "tr-a-005"}
+{"timestamp": "2026-12-14T09:40:00", "level": "ERROR", "service": "payment-service", "message": "slow query 1340ms: SELECT * FROM payment_order WHERE status=? AND create_time>?", "traceId": "tr-a-006"}
+{"timestamp": "2026-12-14T09:50:00", "level": "ERROR", "service": "payment-service", "message": "POST /api/pay/confirm 500 in 2010ms, downstream timeout", "traceId": "tr-a-007"}
+{"timestamp": "2026-12-14T10:00:00", "level": "ERROR", "service": "payment-service", "message": "slow query 1120ms: SELECT * FROM payment_order WHERE status=? AND create_time>?", "traceId": "tr-a-008"}
+{"timestamp": "2026-12-14T11:20:00", "level": "INFO", "service": "payment-service", "message": "health check ok, pool active=14", "traceId": "tr-n-009"}
+{"timestamp": "2026-12-14T12:10:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100251, amount=158.00", "traceId": "tr-n-010"}
+{"timestamp": "2026-12-14T13:25:00", "level": "INFO", "service": "payment-service", "message": "reconcile job finished, 0 mismatch", "traceId": "tr-n-011"}
+{"timestamp": "2026-12-14T15:00:00", "level": "INFO", "service": "payment-service", "message": "GET /api/pay/status 200 in 48ms", "traceId": "tr-n-012"}
+{"timestamp": "2026-12-14T16:25:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100263, amount=76.00", "traceId": "tr-n-013"}
+{"timestamp": "2026-12-14T18:20:00", "level": "INFO", "service": "payment-service", "message": "health check ok, pool active=11", "traceId": "tr-n-014"}
+{"timestamp": "2026-12-14T20:50:00", "level": "INFO", "service": "payment-service", "message": "GET /api/pay/status 200 in 43ms", "traceId": "tr-n-015"}
+{"timestamp": "2026-12-14T23:20:00", "level": "INFO", "service": "payment-service", "message": "payment confirmed orderId=100270, amount=312.00", "traceId": "tr-n-016"}

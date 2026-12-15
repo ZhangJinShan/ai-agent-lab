@@ -1,0 +1,20 @@
+{"timestamp": "2026-12-14T00:05:00", "level": "INFO", "service": "inventory-service", "message": "stock sync finished, 120 items", "traceId": "tr-n-301"}
+{"timestamp": "2026-12-14T00:55:00", "level": "INFO", "service": "inventory-service", "message": "GET /api/stock/1001 200 in 12ms", "traceId": "tr-n-302"}
+{"timestamp": "2026-12-14T02:05:00", "level": "INFO", "service": "inventory-service", "message": "stock deduct sku=SKU-1001 qty=2", "traceId": "tr-n-303"}
+{"timestamp": "2026-12-14T03:15:00", "level": "INFO", "service": "inventory-service", "message": "health check ok", "traceId": "tr-n-304"}
+{"timestamp": "2026-12-14T04:25:00", "level": "INFO", "service": "inventory-service", "message": "stock sync finished, 118 items", "traceId": "tr-n-305"}
+{"timestamp": "2026-12-14T05:35:00", "level": "INFO", "service": "inventory-service", "message": "GET /api/stock/1003 200 in 15ms", "traceId": "tr-n-306"}
+{"timestamp": "2026-12-14T06:45:00", "level": "INFO", "service": "inventory-service", "message": "stock deduct sku=SKU-1003 qty=1", "traceId": "tr-n-307"}
+{"timestamp": "2026-12-14T07:55:00", "level": "INFO", "service": "inventory-service", "message": "health check ok", "traceId": "tr-n-308"}
+{"timestamp": "2026-12-14T09:05:00", "level": "INFO", "service": "inventory-service", "message": "stock sync finished, 121 items", "traceId": "tr-n-309"}
+{"timestamp": "2026-12-14T10:15:00", "level": "INFO", "service": "inventory-service", "message": "GET /api/stock/1005 200 in 13ms", "traceId": "tr-n-310"}
+{"timestamp": "2026-12-14T11:25:00", "level": "INFO", "service": "inventory-service", "message": "stock deduct sku=SKU-1005 qty=3", "traceId": "tr-n-311"}
+{"timestamp": "2026-12-14T12:35:00", "level": "INFO", "service": "inventory-service", "message": "health check ok", "traceId": "tr-n-312"}
+{"timestamp": "2026-12-14T13:45:00", "level": "INFO", "service": "inventory-service", "message": "stock sync finished, 119 items", "traceId": "tr-n-313"}
+{"timestamp": "2026-12-14T14:55:00", "level": "INFO", "service": "inventory-service", "message": "GET /api/stock/1007 200 in 14ms", "traceId": "tr-n-314"}
+{"timestamp": "2026-12-14T16:05:00", "level": "INFO", "service": "inventory-service", "message": "stock deduct sku=SKU-1007 qty=1", "traceId": "tr-n-315"}
+{"timestamp": "2026-12-14T17:15:00", "level": "INFO", "service": "inventory-service", "message": "health check ok", "traceId": "tr-n-316"}
+{"timestamp": "2026-12-14T18:25:00", "level": "INFO", "service": "inventory-service", "message": "stock sync finished, 122 items", "traceId": "tr-n-317"}
+{"timestamp": "2026-12-14T19:35:00", "level": "INFO", "service": "inventory-service", "message": "GET /api/stock/1009 200 in 11ms", "traceId": "tr-n-318"}
+{"timestamp": "2026-12-14T20:45:00", "level": "INFO", "service": "inventory-service", "message": "stock deduct sku=SKU-1009 qty=2", "traceId": "tr-n-319"}
+{"timestamp": "2026-12-14T21:55:00", "level": "INFO", "service": "inventory-service", "message": "health check ok", "traceId": "tr-n-320"}

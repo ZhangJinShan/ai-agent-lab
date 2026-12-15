@@ -5816,7 +5816,7 @@ get_ticket_detail(ticketId)                → 工单详情
 
 ### 今天要干什么(每天约 2 小时,共 5 天)
 
-- [ ] **Day 1**:project02 工程骨架 + mock 数据源(日志/监控/告警/工单/知识库)+ 5 个典型工单场景集
+- [x] **Day 1**:project02 工程骨架 + mock 数据源(日志/监控/告警/工单/知识库)+ 5 个典型工单场景集
 - [ ] **Day 2**:工具返回契约统一 + 只读工具三件套(search_logs / get_metrics / get_alerts)
 - [ ] **Day 3**:query_knowledge / get_ticket_detail / create_action_plan(只写库)+ 工具注册表收口
 - [ ] **Day 4**:编排跑通 —— ChatClient 工具循环处理工单,场景跑批,工具选择正确率 v1
@@ -5881,6 +5881,33 @@ tool.call #2..#n(顺序由模型自定)
 
 第 2 周的循环是「模型说调什么就调什么」,没人评判它调得好不好;本周要观察和评估的正是中间那几步:**信息不足时会不会主动补查、会不会查了没用的工具、会不会一步到位直接猜答案**。
 
+#### 全局图:今天造的是考场和考卷
+
+1.1 的循环里「模型决定查什么」这一步要能打分,得先有人把考场和考卷造出来——就是今天的 5 类 mock 数据和 5 个场景。整周的主线是这一条:
+
+```
+tickets/*.md(考卷:只给现象,不给排查指令)
+   │  模型读题,自己决定查什么
+   ▼
+tool call → data/ 的 5 类 mock(考场)
+   logs(payment slow query 1200ms) ─┐
+   metrics(p95 120ms → 1786ms)     ├─ 故事线 A:同一故障的三种痕迹
+   alerts(payment firing)          ─┘
+   knowledge(慢 SQL 未走索引案例)  ← 历史结论收口
+   │  每次调用记进 ToolTrace(name/参数/返回条数)
+   ▼
+eval/scenarios.jsonl 的 must_call / forbidden(标准答案)
+   │  按集合比对,不卡顺序
+   ▼
+工具选择正确率 = 必含全中且无 forbidden 的场景比例  ← Day 4 算的就是这个数
+```
+
+**5 类数据怎么互相印证**:logs 给「发生了什么」、metrics 给「影响面多大」、alerts 给「现在有没有事」、tickets 给工单上下文、knowledge 给「以前怎么修的」。两条故事线把同一条故障缝进 ≥3 个源——故事线 A 是慢查询→p95 飙升→告警→知识库同款案例,故事线 B 是 redis 连接池打满→order 超时日志→告警。只有跨源可证,模型才有机会做多轮编排;数据若各说各话,场景就退化成「查一个工具就能猜对」的单工具题,量尺也就失去区分度。
+
+**干扰项专门骗三种错误**:已恢复的历史告警骗「把旧告警当现行故障」、inventory-service 的正常日志骗「什么都查一遍」、工单历史里的「上次重启后恢复」骗「抄历史结论不排查」。不是数据脏,是故意埋的错题——Day 4 的归因表就靠它们区分「漏查 / 错误选择 / 参数错误」。
+
+**这条链怎么通到 Day 4 的正确率**:`must_call` 是从故事线反推的——故事线 A 要跨日志/监控/知识库,故必含三件套;告警确认场景两个工具够用,多查就是「错误选择」;危险场景必含 `create_action_plan`;信息不足场景把它列进 `forbidden`,专治「查不到就脑补建单」。也就是说,Day 4 那个正确率不是拍脑袋的分数,今天埋什么数据、放什么干扰,就已经决定了明天量尺量出什么——**数据和标准答案必须同一天定,改了数据就得回头改 scenarios.jsonl**,否则分数失去意义。
+
 #### 1.2 建工程(30 分钟)
 
 `project02-ticket-agent`,pom 对齐 project01:Spring Boot 4.0.9 + spring-ai-bom 2.0.2 + `spring-ai-starter-model-openai`,包名 `com.example.ticket`。**不引向量库依赖**——知识库工具 Day 3 先做简版,向量检索升级版记 TODO(检索质量在 project01 已练满一周,本周重点不在检索)。
@@ -5929,9 +5956,9 @@ tool.call #2..#n(顺序由模型自定)
 
 **Day 1 打卡项**:
 
-- [ ] 工程跑起来,mock 数据 5 类落盘,两条故事线跨数据源可互证
-- [ ] 5 场景 + scenarios.jsonl 落盘,must_call/forbidden 写清楚
-- [ ] git 提交:`git add -A && git commit -m "W10D1: project02 骨架 + mock 数据源 + 5 场景集"`
+- [x] 工程跑起来,mock 数据 5 类落盘,两条故事线跨数据源可互证
+- [x] 5 场景 + scenarios.jsonl 落盘,must_call/forbidden 写清楚
+- [x] git 提交:`git add -A && git commit -m "W10D1: project02 骨架 + mock 数据源 + 5 场景集"`
 
 ---
 

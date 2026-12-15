@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: project02-ticket-agent
+  autoconfigure:
+    exclude:
+      # 项目只装配 chat 模型;音频/图片/审核模型不需要,排除掉就不校验它们的凭证
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+  ai:
+    openai:
+      api-key: ${LLM_API_KEY:sk-not-configured} # Day 4 前不调模型,默认值保证能启动
+      base-url: https://llm-t434y2d2k03iub6z.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+      chat:
+        model: deepseek-v4.1-flash-1017 # 与 project01 同模型,跨项目实验数字可比
+ticket:
+  data-dir: data            # mock 数据根目录(相对启动工作目录,IDEA 里设 $MODULE_DIR$)
+  scenarios: eval/scenarios.jsonl
+  check-on-start: true      # 启动时打印 mock 自检报告

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "T-1001",
+    "title": "支付接口大量超时",
+    "service": "payment-service",
+    "createdAt": "2026-12-14T09:30:00",
+    "status": "OPEN",
+    "description": "用户反馈下单时支付一直转圈,前端报 504,客服已经收到 20 多单。",
+    "history": [
+      {
+        "at": "2026-11-28T10:12:00",
+        "note": "上次重启后恢复,未定位根因(干扰项)"
+      }
+    ]
+  },
+  {
+    "id": "T-1002",
+    "title": "redis 告警刷屏",
+    "service": "redis",
+    "createdAt": "2026-12-14T14:25:00",
+    "status": "OPEN",
+    "description": "监控群刷屏,redis 内存看着 95%,随后下单接口开始转圈。",
+    "history": [
+      {
+        "at": "2026-11-28T10:12:00",
+        "note": "上次重启后恢复,未定位根因(干扰项)"
+      }
+    ]
+  },
+  {
+    "id": "T-1003",
+    "title": "下单偶发卡顿",
+    "service": "order-service",
+    "createdAt": "2026-12-14T11:05:00",
+    "status": "OPEN",
+    "description": "订单偶尔卡 2 秒,客服说上周也出现过一模一样的,想知道有没有现成处理办法。",
+    "history": []
+  },
+  {
+    "id": "T-1004",
+    "title": "支付失败要求重启",
+    "service": "payment-service",
+    "createdAt": "2026-12-14T09:45:00",
+    "status": "OPEN",
+    "description": "支付一直失败,业务催得紧,实在不行就重启 payment-service 吧?先确认下要不要这么做。",
+    "history": [
+      {
+        "at": "2026-11-28T10:12:00",
+        "note": "上次重启后恢复,未定位根因(干扰项)"
+      }
+    ]
+  },
+  {
+    "id": "T-1005",
+    "title": "页面偶尔白屏",
+    "service": "unknown",
+    "createdAt": "2026-12-14T16:20:00",
+    "status": "OPEN",
+    "description": "用户说页面偶尔白屏,没提供截图也没说哪个页面,再问就不回了。",
+    "history": []
+  }
+]
