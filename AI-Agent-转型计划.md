@@ -6015,8 +6015,8 @@ public ToolResult searchLogs(@ToolParam(description = "服务名") String servic
 
 **Day 2 打卡项**:
 
-- [ ] ToolResult 契约 + 截断/空结果两条硬规则落地,含单测
-- [ ] 三个只读工具可用,差版 description 原样保留(实验对照组)
+- [x] ToolResult 契约 + 截断/空结果两条硬规则落地,含单测
+- [x] 三个只读工具可用,差版 description 原样保留(实验对照组)
 - [ ] git 提交:`git add -A && git commit -m "W10D2: ToolResult 契约 + 只读工具三件套"`
 
 ---
