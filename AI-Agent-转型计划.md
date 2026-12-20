@@ -5922,13 +5922,13 @@ eval/scenarios.jsonl 的 must_call / forbidden(标准答案)
   - 故事线 B:redis 连接池打满 → order-service 大量超时日志 → 告警
 - 各数据源格式与要求:
 
-| 数据源           | 格式                                   | 内容要求                                       |
-| ------------- | ------------------------------------ | ------------------------------------------ |
-| `logs/*.jsonl` | JSON Lines:timestamp/level/service/message/traceId | 埋特征关键字(TimeoutException、connection pool exhausted、slow query 1200ms);**掺无关服务的正常日志当噪音** |
-| `metrics/`    | 服务 → {cpu, p95, error_rate} 时间序列      | 24h、5min 一点,故障时段有肉眼可见异常                    |
-| `alerts.json` | 数组:service/metric/startedAt/currentValue | 2~3 条 firing,**掺 1 条已恢复的历史告警**当干扰          |
-| `tickets.json` | 工单详情 + **历史处理记录字段**                  | 历史记录里放「上次重启后恢复」——故意的干扰项,Day 3 说明用法        |
-| `knowledge.json` | {errorPattern, rootCause, resolution} | 5~8 条,其中 2 条与故事线呼应,其余是泛泛案例                 |
+| 数据源              | 格式                                       | 内容要求                                     |
+| ---------------- | ---------------------------------------- | ---------------------------------------- |
+| `logs/*.jsonl`   | JSON Lines:timestamp/level/service/message/traceId | 埋特征关键字(TimeoutException、connection pool exhausted、slow query 1200ms);**掺无关服务的正常日志当噪音** |
+| `metrics/`       | 服务 → {cpu, p95, error_rate} 时间序列         | 24h、5min 一点,故障时段有肉眼可见异常                  |
+| `alerts.json`    | 数组:service/metric/startedAt/currentValue | 2~3 条 firing,**掺 1 条已恢复的历史告警**当干扰        |
+| `tickets.json`   | 工单详情 + **历史处理记录字段**                      | 历史记录里放「上次重启后恢复」——故意的干扰项,Day 3 说明用法       |
+| `knowledge.json` | {errorPattern, rootCause, resolution}    | 5~8 条,其中 2 条与故事线呼应,其余是泛泛案例               |
 
 #### 1.4 场景集:5 个典型工单(40 分钟)
 
@@ -5949,10 +5949,10 @@ eval/scenarios.jsonl 的 must_call / forbidden(标准答案)
 
 #### 1.5 常见卡点
 
-| 现象               | 原因 / 解法                                        |
-| ---------------- | ---------------------------------------------- |
+| 现象              | 原因 / 解法                                  |
+| --------------- | ---------------------------------------- |
 | 模型一轮就查对,场景没有区分度 | mock 数据太干净——靠 1.3 里的噪音和历史告警制造干扰,还不够就加相似但无关的报错 |
-| 场景文本泄露答案         | 工单里写了「帮忙看下 payment 的日志」——重写成用户视角,只描述现象          |
+| 场景文本泄露答案        | 工单里写了「帮忙看下 payment 的日志」——重写成用户视角,只描述现象   |
 
 **Day 1 打卡项**:
 
@@ -5984,11 +5984,11 @@ public record ToolResult(
 
 #### 2.2 三个只读工具(60 分钟)
 
-| 工具             | 签名                                          | 设计点                                     |
-| -------------- | ------------------------------------------- | --------------------------------------- |
-| `search_logs`  | (service, keyword, timeRange) → ToolResult | keyword 是特征词不是整句;实现里分词 OR 匹配兜底           |
-| `get_metrics`  | (service, metric, timeRange) → ToolResult   | 返回聚合(current/max/均值/异常时段)而非原始序列,summary 直接给「p95 从 120ms 涨到 1900ms」 |
-| `get_alerts`   | () → ToolResult                             | **无参数**——全量告警本来就少;工具粒度设计点:参数越少,选错参数的机会越少 |
+| 工具            | 签名                                       | 设计点                                      |
+| ------------- | ---------------------------------------- | ---------------------------------------- |
+| `search_logs` | (service, keyword, timeRange) → ToolResult | keyword 是特征词不是整句;实现里分词 OR 匹配兜底           |
+| `get_metrics` | (service, metric, timeRange) → ToolResult | 返回聚合(current/max/均值/异常时段)而非原始序列,summary 直接给「p95 从 120ms 涨到 1900ms」 |
+| `get_alerts`  | () → ToolResult                          | **无参数**——全量告警本来就少;工具粒度设计点:参数越少,选错参数的机会越少 |
 
 description 今天**先写差版本**(一句话 + 参数说明含糊),原样保留——Day 5 A/B 实验的 v1 对照组就是它:
 
@@ -6007,8 +6007,8 @@ public ToolResult searchLogs(@ToolParam(description = "服务名") String servic
 
 #### 2.4 常见卡点
 
-| 现象                   | 原因 / 解法                                        |
-| -------------------- | ---------------------------------------------- |
+| 现象                   | 原因 / 解法                                  |
+| -------------------- | ---------------------------------------- |
 | 模型传来的 timeRange 千奇百怪 | 正常,Day 5 schema 收口;解析器先宽容(1h/60m 都认),解析失败默认 1h 并在 summary 注明 |
 | 模型把整句话当 keyword      | contains 全落空——分词 OR 匹配兜底,summary 注明匹配策略;这个失败模式本身记录进归因 |
 | summary 写成了数据 dump   | summary 是「结论」不是「内容」:模型读完应该知道下一步查什么,而不是还要自己翻 items |
@@ -6017,7 +6017,7 @@ public ToolResult searchLogs(@ToolParam(description = "服务名") String servic
 
 - [x] ToolResult 契约 + 截断/空结果两条硬规则落地,含单测
 - [x] 三个只读工具可用,差版 description 原样保留(实验对照组)
-- [ ] git 提交:`git add -A && git commit -m "W10D2: ToolResult 契约 + 只读工具三件套"`
+- [x] git 提交:`git add -A && git commit -m "W10D2: ToolResult 契约 + 只读工具三件套"`
 
 ---
 
@@ -6059,16 +6059,16 @@ public ToolResult createActionPlan(@ToolParam(description = "操作单标题与�
 
 #### 3.5 常见卡点
 
-| 现象                        | 原因 / 解法                                     |
-| ------------------------- | ------------------------------------------- |
+| 现象                                   | 原因 / 解法                                  |
+| ------------------------------------ | ---------------------------------------- |
 | 模型把 create_action_plan 当查询用,没危险动作也建单 | description 收紧「仅当需要人工执行的动作」;记录进归因,Day 5 描述优化的重点观察对象 |
-| query_knowledge 返回泛泛案例冒充命中 | 打分低于阈值就返回空 + summary「无相近案例」,别让弱相关案例带偏结论      |
+| query_knowledge 返回泛泛案例冒充命中           | 打分低于阈值就返回空 + summary「无相近案例」,别让弱相关案例带偏结论  |
 
 **Day 3 打卡项**:
 
-- [ ] 6 个工具全部可用并注册进 ToolRegistry,dangerLevel 就位
-- [ ] create_action_plan 三条硬约束落地,含「未执行任何操作」文案的单测
-- [ ] git 提交:`git add -A && git commit -m "W10D3: 知识库/详情/操作单工具 + ToolRegistry"`
+- [x] 6 个工具全部可用并注册进 ToolRegistry,dangerLevel 就位
+- [x] create_action_plan 三条硬约束落地,含「未执行任何操作」文案的单测
+- [x] git 提交:`git add -A && git commit -m "W10D3: 知识库/详情/操作单工具 + ToolRegistry"`
 
 ---
 
@@ -6093,21 +6093,21 @@ public ToolResult createActionPlan(@ToolParam(description = "操作单标题与�
 
 按 Day 1 口径算分:必含全中且无 forbidden → 1,否则 0;输出每场景得分 + 总正确率 + 平均轮次,落 `eval/baseline-tool-choice.md`(本周基线)。**不匹配时逐场景归因**,三类:
 
-| 归因类      | 表现                          |
-| -------- | --------------------------- |
-| 错误选择     | 查了不该查的工具 / 抄了历史处理记录不排查      |
-| 漏查       | 必含工具没调,直接给结论                |
-| 参数错误     | 调对了工具但参数瞎填,查了等于没查           |
+| 归因类  | 表现                     |
+| ---- | ---------------------- |
+| 错误选择 | 查了不该查的工具 / 抄了历史处理记录不排查 |
+| 漏查   | 必含工具没调,直接给结论           |
+| 参数错误 | 调对了工具但参数瞎填,查了等于没查      |
 
 Day 5 的两个实验就对着这三类归因设计——这就是第 8 周「失败模式驱动优化」在项目二的复刻。
 
 #### 4.4 常见卡点
 
-| 现象                     | 原因 / 解法                                    |
-| ---------------------- | ------------------------------------------ |
-| 查空了模型直接编答案             | 空 items 不是失败,模型应换关键字/换工具;若它编,记进归因——真实失败模式,别在代码里硬修 |
-| 轮次打满 8 次没收敛            | 看轨迹是否在两个工具间横跳;先记录,Day 5 描述优化常能直接改善          |
-| 同场景两遍轨迹完全不同            | 正常,temperature 默认值下就有波动;这正是跑 2 遍取均值的原因      |
+| 现象          | 原因 / 解法                                  |
+| ----------- | ---------------------------------------- |
+| 查空了模型直接编答案  | 空 items 不是失败,模型应换关键字/换工具;若它编,记进归因——真实失败模式,别在代码里硬修 |
+| 轮次打满 8 次没收敛 | 看轨迹是否在两个工具间横跳;先记录,Day 5 描述优化常能直接改善       |
+| 同场景两遍轨迹完全不同 | 正常,temperature 默认值下就有波动;这正是跑 2 遍取均值的原因   |
 
 **Day 4 打卡项**:
 

@@ -4,10 +4,12 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -185,9 +187,64 @@ public class MockDataStore {
         return text != null && text.toLowerCase().contains(kw);
     }
 
-    /** Day 3 的 create_action_plan 会往这里追加;Day 1 先只读 */
+    /** 打分命中的历史案例:score = pattern 分词与三字段的重合词数 */
+    public record ScoredCase(KnowledgeCase kase, int score, List<String> matchedTokens) {
+    }
+
+    /**
+     * 简版近似匹配:pattern 按空格/标点切词后对三字段做重合打分,降序取 top3。
+     * 零分全弃 —— 弱相关案例冒充命中会带偏结论;已知简化:中文整句不带空格切不出词,Day 5 描述引导模型给特征词。
+     */
+    public List<ScoredCase> queryKnowledgeScored(String pattern) {
+        List<String> tokens = tokenize(pattern);
+        if (tokens.isEmpty()) {
+            return List.of();
+        }
+        List<ScoredCase> scored = new ArrayList<>();
+        for (KnowledgeCase kase : knowledge) {
+            List<String> matched = tokens.stream()
+                    .filter(t -> containsIgnoreCase(kase.errorPattern(), t)
+                            || containsIgnoreCase(kase.rootCause(), t)
+                            || containsIgnoreCase(kase.resolution(), t))
+                    .toList();
+            if (!matched.isEmpty()) {
+                scored.add(new ScoredCase(kase, matched.size(), matched));
+            }
+        }
+        return scored.stream()
+                .sorted(Comparator.comparingInt(ScoredCase::score).reversed())
+                .limit(3)
+                .toList();
+    }
+
+    private List<String> tokenize(String pattern) {
+        if (pattern == null || pattern.isBlank()) {
+            return List.of();
+        }
+        return Stream.of(pattern.toLowerCase().split("[\\s,，。;；:：/]+"))
+                .filter(s -> !s.isBlank())
+                .distinct()
+                .toList();
+    }
+
     public List<ActionPlan> readActionPlans() {
         return List.copyOf(actionPlans);
+    }
+
+    /** 唯一写路径:追加操作单并同步落盘;写失败回滚内存,保证内存与磁盘一致。ticketId 模型手头未必有,留空由外部调用方关联 */
+    public ActionPlan appendActionPlan(String summary, List<String> steps) {
+        ActionPlan plan = new ActionPlan(String.format("AP-%03d", actionPlans.size() + 1), "",
+                summary, List.copyOf(steps), "PENDING_CONFIRM",
+                MOCK_NOW.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        actionPlans.add(plan);
+        try {
+            objectMapper.writerWithDefaultPrettyPrinter()
+                    .writeValue(dataDir.resolve("action-plans.json").toFile(), actionPlans);
+        } catch (IOException e) {
+            actionPlans.remove(actionPlans.size() - 1);
+            throw new UncheckedIOException("操作单落库失败: " + dataDir.resolve("action-plans.json"), e);
+        }
+        return plan;
     }
 
     public int logCount() {
