@@ -26,7 +26,7 @@ public class GetTicketDetailTool {
         this.store = store;
     }
 
-    @Tool(description = "查询工单详情")
+    @Tool(name = "get_ticket_detail", description = "查询工单详情")
     public ToolResult getTicketDetail(@ToolParam(description = "工单编号") String ticketId) {
         Ticket ticket = store.getTicket(ticketId).orElse(null);
         if (ticket == null) {

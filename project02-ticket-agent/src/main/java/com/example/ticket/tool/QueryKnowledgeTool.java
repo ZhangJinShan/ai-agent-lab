@@ -26,7 +26,7 @@ public class QueryKnowledgeTool {
         this.store = store;
     }
 
-    @Tool(description = "查询知识库历史案例")
+    @Tool(name = "query_knowledge", description = "查询知识库历史案例")
     public ToolResult queryKnowledge(@ToolParam(description = "错误特征") String errorPattern) {
         List<MockDataStore.ScoredCase> scored = store.queryKnowledgeScored(errorPattern);
         if (scored.isEmpty()) {

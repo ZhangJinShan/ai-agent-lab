@@ -27,7 +27,7 @@ public class SearchLogsTool {
         this.store = store;
     }
 
-    @Tool(description = "搜索日志")
+    @Tool(name = "search_logs", description = "搜索日志")
     public ToolResult searchLogs(@ToolParam(description = "服务名") String service,
                                  @ToolParam(description = "关键字") String keyword,
                                  @ToolParam(description = "时间范围") String timeRange) {

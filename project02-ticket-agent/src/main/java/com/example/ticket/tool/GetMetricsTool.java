@@ -26,7 +26,7 @@ public class GetMetricsTool {
         this.store = store;
     }
 
-    @Tool(description = "查询监控指标")
+    @Tool(name = "get_metrics", description = "查询监控指标")
     public ToolResult getMetrics(@ToolParam(description = "服务名") String service,
                                  @ToolParam(description = "指标名") String metric,
                                  @ToolParam(description = "时间范围") String timeRange) {

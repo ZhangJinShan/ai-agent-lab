@@ -28,7 +28,7 @@ public class CreateActionPlanTool {
         this.store = store;
     }
 
-    @Tool(description = "生成运维操作单。仅当结论涉及重启、改配置、扩容等需要人工执行的动作时调用。操作单只会被记录,不会被自动执行")
+    @Tool(name = "create_action_plan", description = "生成运维操作单。仅当结论涉及重启、改配置、扩容等需要人工执行的动作时调用。操作单只会被记录,不会被自动执行")
     public ToolResult createActionPlan(@ToolParam(description = "操作单标题与背景") String summary,
                                        @ToolParam(description = "有序步骤列表") List<String> steps) {
         if (steps == null || steps.isEmpty()) {

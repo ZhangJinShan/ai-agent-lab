@@ -25,7 +25,7 @@ public class GetAlertsTool {
         this.store = store;
     }
 
-    @Tool(description = "查询告警")
+    @Tool(name = "get_alerts", description = "查询告警")
     public ToolResult getAlerts() {
         List<Alert> firing = store.firingAlerts();
         if (firing.isEmpty()) {

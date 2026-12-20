@@ -21,6 +21,9 @@ public class TicketProperties {
     /** 启动时打印 mock 自检报告:确认两条故事线跨源可互证 */
     private boolean checkOnStart = true;
 
+    /** 编排轮次上限:防模型在工具间横跳跑飞,也控 token 成本 */
+    private int maxRounds = 8;
+
     public String getDataDir() {
         return dataDir;
     }
@@ -43,5 +46,13 @@ public class TicketProperties {
 
     public void setCheckOnStart(boolean checkOnStart) {
         this.checkOnStart = checkOnStart;
+    }
+
+    public int getMaxRounds() {
+        return maxRounds;
+    }
+
+    public void setMaxRounds(int maxRounds) {
+        this.maxRounds = maxRounds;
     }
 }
