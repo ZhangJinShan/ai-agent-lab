@@ -78,21 +78,32 @@ public class TicketAgentService {
                 .build();
 
         List<ToolTrace> traces = new ArrayList<>();
+        long totalTokens = 0;
         for (int round = 1; round <= maxRounds; round++) {
             ChatResponse response = chatModel.call(new Prompt(messages, options));
+            totalTokens += tokensOf(response);
             AssistantMessage output = Objects.requireNonNull(response.getResult()).getOutput();
             if (!response.hasToolCalls()) {
-                return new AgentAnswer(output.getText(), List.copyOf(traces), round, true);
+                return new AgentAnswer(output.getText(), List.copyOf(traces), round, true, totalTokens);
             }
             if (round == maxRounds) {
                 // 打满上限:不再执行工具,产出线索清单而不是结论 —— 防跑飞也控成本
                 log.warn("编排未收敛: 轮次打满 {}, traces={}", maxRounds, traces.size());
-                return new AgentAnswer(unconvergedAnswer(traces), List.copyOf(traces), round, false);
+                return new AgentAnswer(unconvergedAnswer(traces), List.copyOf(traces), round, false, totalTokens);
             }
             messages.add(output);
             messages.add(executeToolCalls(output.getToolCalls(), traces));
         }
         throw new IllegalStateException("不可达:循环必然在 maxRounds 轮内返回");
+    }
+
+    /** 本轮 token 用量;元数据缺失(如测试的脚本模型)记 0 */
+    private long tokensOf(ChatResponse response) {
+        if (response.getMetadata() == null || response.getMetadata().getUsage() == null
+                || response.getMetadata().getUsage().getTotalTokens() == null) {
+            return 0;
+        }
+        return response.getMetadata().getUsage().getTotalTokens();
     }
 
     /**

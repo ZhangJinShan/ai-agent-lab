@@ -24,6 +24,9 @@ public class TicketProperties {
     /** 编排轮次上限:防模型在工具间横跳跑飞,也控 token 成本 */
     private int maxRounds = 8;
 
+    /** 跑批报告输出目录(ScenarioRunner,scenario-run.enabled=true 时生效) */
+    private String runOutputDir = "eval/runs";
+
     public String getDataDir() {
         return dataDir;
     }
@@ -54,5 +57,13 @@ public class TicketProperties {
 
     public void setMaxRounds(int maxRounds) {
         this.maxRounds = maxRounds;
+    }
+
+    public String getRunOutputDir() {
+        return runOutputDir;
+    }
+
+    public void setRunOutputDir(String runOutputDir) {
+        this.runOutputDir = runOutputDir;
     }
 }

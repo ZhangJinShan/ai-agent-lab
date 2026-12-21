@@ -19,3 +19,6 @@ ticket:
   scenarios: eval/scenarios.jsonl
   check-on-start: true      # 启动时打印 mock 自检报告
   max-rounds: 8             # 编排轮次上限,防跑飞也控成本
+  run-output-dir: eval/runs # 跑批报告输出目录
+  scenario-run:
+    enabled: false          # 置 true 启动即跑 5 场景 × 2 遍真实模型(会花 API 钱),报告落 run-output-dir
