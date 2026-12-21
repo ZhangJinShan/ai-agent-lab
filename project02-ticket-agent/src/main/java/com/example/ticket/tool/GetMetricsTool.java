@@ -26,6 +26,7 @@ public class GetMetricsTool {
         this.store = store;
     }
 
+    /** 查指标返回 4 行聚合(起点/最新/最大/均值)+ 异常时段定位;未知指标返回 error,无数据返回 ok=true 空结果 */
     @Tool(name = "get_metrics", description = "查询监控指标")
     public ToolResult getMetrics(@ToolParam(description = "服务名") String service,
                                  @ToolParam(description = "指标名") String metric,

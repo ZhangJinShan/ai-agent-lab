@@ -25,6 +25,7 @@ public class MockDataCheckRunner implements CommandLineRunner {
         this.store = store;
     }
 
+    /** 启动即跑:先报 5 类数据规模,再逐条打印故事线证据;自检失败只报 error 不抛异常,不阻断启动 */
     @Override
     public void run(String @NonNull ... args) {
         log.info("mock 数据加载完成: logs={} metrics={} alerts={} tickets={} knowledge={} actionPlans={}",

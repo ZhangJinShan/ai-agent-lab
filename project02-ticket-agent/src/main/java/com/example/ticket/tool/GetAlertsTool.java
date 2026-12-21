@@ -25,6 +25,7 @@ public class GetAlertsTool {
         this.store = store;
     }
 
+    /** 无参数:全量告警本来就少,参数越少模型选错的机会越少;summary 直接点名哪些服务在告警 */
     @Tool(name = "get_alerts", description = "查询告警")
     public ToolResult getAlerts() {
         List<Alert> firing = store.firingAlerts();

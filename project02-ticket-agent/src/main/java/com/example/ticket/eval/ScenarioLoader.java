@@ -24,6 +24,11 @@ public class ScenarioLoader {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * 逐行解析并校验场景集,任一条不过直接抛异常(坏场景早炸,别等 Day 4 跑批跑一半才发现):
+     * id 不得重复;ticket 非空;must_call 与 forbidden 不能同时为空(没有判定条件的题等于没出题);
+     * 工具名必须在六个已知工具之内(拼错的量尺会让正确率虚高);同一工具不得既在 must_call 又在 forbidden。
+     */
     public List<Scenario> load(Path jsonl) throws IOException {
         if (!Files.isRegularFile(jsonl)) {
             throw new IllegalArgumentException("场景集不存在: " + jsonl.toAbsolutePath());

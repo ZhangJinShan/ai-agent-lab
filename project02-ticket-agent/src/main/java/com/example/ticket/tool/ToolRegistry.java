@@ -39,6 +39,7 @@ public class ToolRegistry {
         return List.copyOf(metas);
     }
 
+    /** 按名查元数据;找不到返回 null,编排侧据此识别模型调了未注册的工具 */
     public ToolMeta byName(String name) {
         return metas.stream().filter(m -> m.name().equals(name)).findFirst().orElse(null);
     }

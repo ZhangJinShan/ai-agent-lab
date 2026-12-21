@@ -26,6 +26,7 @@ public class QueryKnowledgeTool {
         this.store = store;
     }
 
+    /** 打分口径:关键词重合;top1 命中词写进 summary 方便模型判断相关性;零分返回空,不给弱相关案例 */
     @Tool(name = "query_knowledge", description = "查询知识库历史案例")
     public ToolResult queryKnowledge(@ToolParam(description = "错误特征") String errorPattern) {
         List<MockDataStore.ScoredCase> scored = store.queryKnowledgeScored(errorPattern);

@@ -26,6 +26,7 @@ public class GetTicketDetailTool {
         this.store = store;
     }
 
+    /** items 第一行是工单基础信息,之后每条历史记录一行(historyAt/historyNote),全部原样透传 */
     @Tool(name = "get_ticket_detail", description = "查询工单详情")
     public ToolResult getTicketDetail(@ToolParam(description = "工单编号") String ticketId) {
         Ticket ticket = store.getTicket(ticketId).orElse(null);

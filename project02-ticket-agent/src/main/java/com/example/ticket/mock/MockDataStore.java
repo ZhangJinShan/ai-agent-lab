@@ -52,10 +52,12 @@ public class MockDataStore {
 
     private final List<ActionPlan> actionPlans = new ArrayList<>();
 
+    /** 便捷入口:字符串路径版,委托给 Path 版 */
     public MockDataStore(String dataDirStr) {
         this(Path.of(dataDirStr));
     }
 
+    /** 构造即全量加载进内存;目录或任一数据文件缺失直接抛异常 —— fail fast,不带病运行 */
     public MockDataStore(Path dataDir) {
         this.dataDir = dataDir;
         if (!Files.isDirectory(dataDir)) {
@@ -68,6 +70,7 @@ public class MockDataStore {
         }
     }
 
+    /** 5 类数据按文件逐个加载;日志按时间升序排好,方便时间窗过滤 */
     private void loadAll() throws IOException {
         loadLogs();
         loadMetrics();
@@ -80,6 +83,7 @@ public class MockDataStore {
         logs.sort(Comparator.comparing(LogEntry::timestamp));
     }
 
+    /** 逐行读 logs/*.jsonl(每行一条 JSON),空行跳过 */
     private void loadLogs() throws IOException {
         Path dir = dataDir.resolve("logs");
         require(dir);
@@ -95,6 +99,7 @@ public class MockDataStore {
         }
     }
 
+    /** metrics/<service>.json 整文件解析,按服务名建索引 */
     private void loadMetrics() throws IOException {
         Path dir = dataDir.resolve("metrics");
         require(dir);
@@ -106,12 +111,14 @@ public class MockDataStore {
         }
     }
 
+    /** 单个 JSON 数组文件的通用读取 */
     private <T> List<T> readList(String fileName, TypeReference<List<T>> type) throws IOException {
         Path file = dataDir.resolve(fileName);
         require(file);
         return objectMapper.readValue(file.toFile(), type);
     }
 
+    /** 数据文件缺失直接抛,带绝对路径方便定位漏了哪个文件 */
     private void require(Path path) {
         if (!Files.exists(path)) {
             throw new IllegalArgumentException("mock 数据缺失: " + path.toAbsolutePath());
@@ -137,11 +144,13 @@ public class MockDataStore {
         throw new IllegalArgumentException("不支持的 timeRange: " + timeRange + "(支持 1h/24h/7d/all)");
     }
 
+    /** 闭区间 [start, MOCK_NOW]:起点之后、锚点之前的都算窗口内,窗口外一律排除 */
     private boolean inRange(String timestamp, LocalDateTime start) {
         LocalDateTime time = LocalDateTime.parse(timestamp);
         return !time.isBefore(start) && !time.isAfter(MOCK_NOW);
     }
 
+    /** 三层过滤:服务(null/空 = 全部)→ 关键字(大小写不敏感 contains)→ 时间窗;空结果返回空列表而不是抛错 */
     public List<LogEntry> queryLogs(String service, String keyword, String timeRange) {
         LocalDateTime start = resolveStart(timeRange);
         String kw = keyword == null ? "" : keyword.toLowerCase();
@@ -152,6 +161,7 @@ public class MockDataStore {
                 .toList();
     }
 
+    /** 指标名先校验(模型瞎传在这里被拦下),再按时间窗截取原始点序列;聚合统计由工具层做,这里不给结论 */
     public List<MetricPoint> queryMetrics(String service, String metric, String timeRange) {
         if (!METRIC_NAMES.contains(metric)) {
             throw new IllegalArgumentException("未知指标: " + metric + ",可选 " + METRIC_NAMES);
@@ -162,10 +172,12 @@ public class MockDataStore {
                 .toList();
     }
 
+    /** 只返回 firing;resolved 是故意掺的历史干扰项,不进当前告警 */
     public List<Alert> firingAlerts() {
         return alerts.stream().filter(a -> "firing".equalsIgnoreCase(a.status())).toList();
     }
 
+    /** 按工单号查详情,不存在返回 empty 由调用方决定语义 */
     public Optional<Ticket> getTicket(String id) {
         return Optional.ofNullable(tickets.get(id));
     }
@@ -227,6 +239,7 @@ public class MockDataStore {
                 .toList();
     }
 
+    /** 操作单只读视图;写操作只走 appendActionPlan,保证落盘同步 */
     public List<ActionPlan> readActionPlans() {
         return List.copyOf(actionPlans);
     }
@@ -247,6 +260,7 @@ public class MockDataStore {
         return plan;
     }
 
+    /** 各数据源规模,启动自检与测试断言用 */
     public int logCount() {
         return logs.size();
     }
@@ -275,6 +289,7 @@ public class MockDataStore {
     public record StorylineCheck(String name, boolean passed, String evidence) {
     }
 
+    /** 窗口内 p95 峰值,故事线自检「监控飙升」那条的证据来源 */
     private double peakBetween(String service, String from, String to) {
         return metrics.getOrDefault(service, List.of()).stream()
                 .filter(p -> p.timestamp().compareTo(from) >= 0 && p.timestamp().compareTo(to) <= 0)
@@ -287,6 +302,7 @@ public class MockDataStore {
         return !queryKnowledge(kw).isEmpty();
     }
 
+    /** 两条故事线逐源校验:日志/监控/告警/知识库各出证据;任一 FAIL 说明数据失去互证性,场景将失去区分度 */
     public List<StorylineCheck> checkStorylines() {
         List<StorylineCheck> checks = new ArrayList<>();
         long slowQueries = queryLogs("payment-service", "slow query", "24h").size();

@@ -63,10 +63,16 @@ public class TicketAgentService {
         this.callbacks = Collections.unmodifiableMap(map);
     }
 
+    /**
+     * 编排主流程:工单文本进,AgentAnswer 出。
+     * 每轮:模型返回纯文本即收敛结束;返回工具调用则逐个执行、记 ToolTrace、把结果以 ToolResponseMessage
+     * 追加进消息列表进入下一轮;轮次打满仍在调工具则停止执行,产出「排查未收敛 + 线索清单」。
+     */
     public AgentAnswer handle(String ticketText) {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(SYSTEM_PROMPT));
         messages.add(new UserMessage(ticketText));
+        // OpenAiChatModel 要求 options 必须是 OpenAiChatOptions 类型;工具回调挂在这里随请求下发给模型
         OpenAiChatOptions options = OpenAiChatOptions.builder()
                 .toolCallbacks(List.copyOf(callbacks.values()))
                 .build();
@@ -89,6 +95,10 @@ public class TicketAgentService {
         throw new IllegalStateException("不可达:循环必然在 maxRounds 轮内返回");
     }
 
+    /**
+     * 逐个执行本轮的工具调用:成功把 ToolResult JSON 写回,失败把错误摘要写回(喂回模型换路径,不打崩编排)。
+     * 每次调用记一条 ToolTrace;itemCount 从返回 JSON 反解,解析不出记 -1(比如返回的是错误文本)。
+     */
     private ToolResponseMessage executeToolCalls(List<AssistantMessage.ToolCall> toolCalls, List<ToolTrace> traces) {
         List<ToolResponseMessage.ToolResponse> responses = new ArrayList<>(toolCalls.size());
         for (AssistantMessage.ToolCall call : toolCalls) {
@@ -128,6 +138,7 @@ public class TicketAgentService {
         }
     }
 
+    /** 参数摘要截断到 200 字,防超长参数污染轨迹 */
     private String summarize(String arguments) {
         if (arguments == null) {
             return "";

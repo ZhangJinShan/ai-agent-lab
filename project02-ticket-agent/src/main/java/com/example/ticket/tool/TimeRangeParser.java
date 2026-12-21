@@ -14,6 +14,10 @@ public final class TimeRangeParser {
     public record ParsedRange(String value, String note) {
     }
 
+    /**
+     * 宽容解析:all/空 = 不限窗口;Nh/Nd 数字合法即认;Nm 仅整小时折算(如 60m → 1h)并带 note;
+     * 其余一律降级 1h 并在 note 写明降级原因 —— 调用方把 note 透传进 summary,不静默,方便 Day 4 归因参数错误。
+     */
     public static ParsedRange parse(String raw) {
         if (raw == null || raw.isBlank() || "all".equalsIgnoreCase(raw.trim())) {
             return new ParsedRange("all", "");

@@ -28,6 +28,7 @@ public class CreateActionPlanTool {
         this.store = store;
     }
 
+    /** 空步骤直接拒绝;成功后 id 状态时间由 store 生成,items 只回传步骤清单方便模型复述 */
     @Tool(name = "create_action_plan", description = "生成运维操作单。仅当结论涉及重启、改配置、扩容等需要人工执行的动作时调用。操作单只会被记录,不会被自动执行")
     public ToolResult createActionPlan(@ToolParam(description = "操作单标题与背景") String summary,
                                        @ToolParam(description = "有序步骤列表") List<String> steps) {

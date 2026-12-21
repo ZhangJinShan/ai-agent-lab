@@ -27,6 +27,10 @@ public class SearchLogsTool {
         this.store = store;
     }
 
+    /**
+     * 查询日志。service 传 null/空表示全部服务;keyword 大小写不敏感 contains,整句落空自动分词 OR 兜底;
+     * 结果按 ToolResult 契约截断与汇总,查无结果是 ok=true 而不是错误。
+     */
     @Tool(name = "search_logs", description = "搜索日志")
     public ToolResult searchLogs(@ToolParam(description = "服务名") String service,
                                  @ToolParam(description = "关键字") String keyword,
