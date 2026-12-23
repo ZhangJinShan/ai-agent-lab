@@ -13,7 +13,12 @@ import java.util.List;
 @Component
 public class ToolRegistry {
 
-    public record ToolMeta(String name, Object tool, DangerLevel level, String brief) {
+    public record ToolMeta(
+            String name,       // 工具名,与 @Tool(name) 一致,供查表与评估比对
+            Object tool,       // 工具实例,toolObjects() 整包喂给 ChatClient
+            DangerLevel level, // 危险分级,第 11 周 MCP 暴露、第 13 周权限白名单用
+            String brief       // 工具用途一句话说明
+    ) {
     }
 
     private final List<ToolMeta> metas;

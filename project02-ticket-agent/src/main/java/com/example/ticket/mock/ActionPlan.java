@@ -10,6 +10,12 @@ import java.util.List;
  * @create: 2026/12/15
  **/
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record ActionPlan(String id, String ticketId, String summary, List<String> steps,
-                         String status, String createdAt) {
+public record ActionPlan(
+        String id,          // 操作单编号,如 AP-001
+        String ticketId,    // 关联工单编号(mock 暂留空)
+        String summary,     // 操作单标题与背景
+        List<String> steps, // 有序步骤,只写文本不执行
+        String status,      // 固定 PENDING_CONFIRM,等待人工确认
+        String createdAt    // 创建时间,ISO 时间串
+) {
 }

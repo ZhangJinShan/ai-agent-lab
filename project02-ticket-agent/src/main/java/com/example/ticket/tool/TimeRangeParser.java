@@ -11,7 +11,10 @@ public final class TimeRangeParser {
     private TimeRangeParser() {
     }
 
-    public record ParsedRange(String value, String note) {
+    public record ParsedRange(
+            String value,   // 归一化后的时间范围(1h/24h/all),供 mock 查询使用
+            String note     // 降级或折算说明,由调用方拼进 summary;无降级时为空
+    ) {
     }
 
     /**

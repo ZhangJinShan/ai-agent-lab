@@ -11,6 +11,8 @@ import com.example.ticket.tool.SearchLogsTool;
 import com.example.ticket.tool.ToolRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -69,6 +71,13 @@ class TicketAgentServiceTest {
         return new ChatResponse(List.of(new Generation(AssistantMessage.builder().content(text).build())));
     }
 
+    /** 带 usage 的响应:验证逐轮 token 累加 */
+    private static ChatResponse responseWithUsage(AssistantMessage message, int prompt, int completion) {
+        ChatResponseMetadata metadata = ChatResponseMetadata.builder()
+                .usage(new DefaultUsage(prompt, completion)).build();
+        return new ChatResponse(List.of(new Generation(message)), metadata);
+    }
+
     @Test
     void 一轮直接给答案_无工具调用() {
         TicketAgentService service = new TicketAgentService(
@@ -101,6 +110,26 @@ class TicketAgentServiceTest {
         assertTrue(trace.argsSummary().contains("payment-service"));
         assertEquals(2, answer.llmRounds());
         assertTrue(answer.converged());
+    }
+
+    @Test
+    void token逐轮累加_无usage记零() {
+        AssistantMessage first = AssistantMessage.builder()
+                .toolCalls(List.of(new AssistantMessage.ToolCall("c1", "function", "get_alerts", "{}")))
+                .build();
+        TicketAgentService withUsage = new TicketAgentService(new ScriptedChatModel(
+                responseWithUsage(first, 100, 20),
+                responseWithUsage(AssistantMessage.builder().content("最终答案").build(), 50, 10)),
+                registry, new TicketProperties());
+        AgentAnswer answer = withUsage.handle("支付超时");
+        assertEquals(150, answer.tokenUsage().promptTokens());
+        assertEquals(30, answer.tokenUsage().completionTokens());
+        assertEquals(180, answer.tokenUsage().totalTokens());
+
+        // 未带 usage 的响应记 0,不抛 NPE
+        TicketAgentService noUsage = new TicketAgentService(
+                new ScriptedChatModel(textResponse("基于现有信息无法定位")), registry, new TicketProperties());
+        assertEquals(0, noUsage.handle("页面白屏").tokenUsage().totalTokens());
     }
 
     @Test

@@ -8,5 +8,11 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * @create: 2026/12/15
  **/
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record LogEntry(String timestamp, String level, String service, String message, String traceId) {
+public record LogEntry(
+        String timestamp, // 日志时间,ISO 时间串
+        String level,     // 日志级别,如 INFO/ERROR
+        String service,   // 产生日志的服务名
+        String message,   // 日志正文,埋特征关键字(slow query/TimeoutException 等)
+        String traceId    // 链路追踪 ID,串起同一次请求
+) {
 }

@@ -10,10 +10,10 @@ import java.util.Map;
  * @create: 2026/12/15
  **/
 public record ToolResult(
-        boolean ok,
-        String summary,
-        List<Map<String, String>> items,
-        String error
+        boolean ok,                       // 执行是否成功;查无结果也算 true(ok=true + 空 items)
+        String summary,                   // 给模型看的一句话结论,如「payment 近 1h 匹配 'timeout' 43 条,5xx 占比 31%」
+        List<Map<String, String>> items,  // 结构化条目,超限截断
+        String error                      // ok=false 时非空
 ) {
 
     /** 单次返回上限:logs 20 条;Day 5 参数 schema 收口也不改这个数 */

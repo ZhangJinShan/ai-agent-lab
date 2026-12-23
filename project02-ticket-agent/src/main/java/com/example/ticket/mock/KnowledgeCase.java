@@ -8,5 +8,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * @create: 2026/12/15
  **/
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record KnowledgeCase(String errorPattern, String rootCause, String resolution) {
+public record KnowledgeCase(
+        String errorPattern, // 错误特征,匹配用的关键词串
+        String rootCause,    // 根因
+        String resolution    // 处置办法
+) {
 }

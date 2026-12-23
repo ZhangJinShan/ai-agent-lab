@@ -8,5 +8,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * @create: 2026/12/15
  **/
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record MetricPoint(String timestamp, double cpu, double p95, double errorRate) {
+public record MetricPoint(
+        String timestamp, // 采样时间,ISO 时间串
+        double cpu,       // CPU 使用率(%)
+        double p95,       // P95 延迟(ms)
+        double errorRate  // 错误率(%)
+) {
 }

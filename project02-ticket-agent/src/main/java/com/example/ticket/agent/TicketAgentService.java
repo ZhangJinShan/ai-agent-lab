@@ -11,6 +11,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -78,18 +79,18 @@ public class TicketAgentService {
                 .build();
 
         List<ToolTrace> traces = new ArrayList<>();
-        long totalTokens = 0;
+        TokenUsage tokenUsage = TokenUsage.ZERO;
         for (int round = 1; round <= maxRounds; round++) {
             ChatResponse response = chatModel.call(new Prompt(messages, options));
-            totalTokens += tokensOf(response);
+            tokenUsage = tokenUsage.plus(usageOf(response));
             AssistantMessage output = Objects.requireNonNull(response.getResult()).getOutput();
             if (!response.hasToolCalls()) {
-                return new AgentAnswer(output.getText(), List.copyOf(traces), round, true, totalTokens);
+                return new AgentAnswer(output.getText(), List.copyOf(traces), round, true, tokenUsage);
             }
             if (round == maxRounds) {
                 // 打满上限:不再执行工具,产出线索清单而不是结论 —— 防跑飞也控成本
                 log.warn("编排未收敛: 轮次打满 {}, traces={}", maxRounds, traces.size());
-                return new AgentAnswer(unconvergedAnswer(traces), List.copyOf(traces), round, false, totalTokens);
+                return new AgentAnswer(unconvergedAnswer(traces), List.copyOf(traces), round, false, tokenUsage);
             }
             messages.add(output);
             messages.add(executeToolCalls(output.getToolCalls(), traces));
@@ -97,13 +98,16 @@ public class TicketAgentService {
         throw new IllegalStateException("不可达:循环必然在 maxRounds 轮内返回");
     }
 
-    /** 本轮 token 用量;元数据缺失(如测试的脚本模型)记 0 */
-    private long tokensOf(ChatResponse response) {
-        if (response.getMetadata() == null || response.getMetadata().getUsage() == null
-                || response.getMetadata().getUsage().getTotalTokens() == null) {
-            return 0;
+    /** 本轮 token 用量:优先取供应商给的 total,缺失时按 prompt+completion 算;全缺记 0,不猜 */
+    private TokenUsage usageOf(ChatResponse response) {
+        if (response.getMetadata() == null || response.getMetadata().getUsage() == null) {
+            return TokenUsage.ZERO;
         }
-        return response.getMetadata().getUsage().getTotalTokens();
+        Usage usage = response.getMetadata().getUsage();
+        int prompt = usage.getPromptTokens() == null ? 0 : usage.getPromptTokens();
+        int completion = usage.getCompletionTokens() == null ? 0 : usage.getCompletionTokens();
+        int total = usage.getTotalTokens() == null ? prompt + completion : usage.getTotalTokens();
+        return new TokenUsage(prompt, completion, total);
     }
 
     /**

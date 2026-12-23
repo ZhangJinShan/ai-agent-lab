@@ -195,12 +195,17 @@ public class MockDataStore {
                 .toList();
     }
 
+    /** null 字段视为不匹配,避免历史案例字段缺失时 NPE */
     private boolean containsIgnoreCase(String text, String kw) {
         return text != null && text.toLowerCase().contains(kw);
     }
 
     /** 打分命中的历史案例:score = pattern 分词与三字段的重合词数 */
-    public record ScoredCase(KnowledgeCase kase, int score, List<String> matchedTokens) {
+    public record ScoredCase(
+            KnowledgeCase kase,         // 命中的历史案例
+            int score,                  // 重合词数,零分不返回
+            List<String> matchedTokens  // 命中的关键词,写进 summary
+    ) {
     }
 
     /**
@@ -229,6 +234,7 @@ public class MockDataStore {
                 .toList();
     }
 
+    /** 按空白/标点切词去重,只做分词不打分;中文整句无分隔时切不出词,靠 Day 5 描述引导给特征词 */
     private List<String> tokenize(String pattern) {
         if (pattern == null || pattern.isBlank()) {
             return List.of();
@@ -286,7 +292,11 @@ public class MockDataStore {
     }
 
     /** 故事线一致性自检结果,evidence 带真实数字,启动日志和测试都能直接看 */
-    public record StorylineCheck(String name, boolean passed, String evidence) {
+    public record StorylineCheck(
+            String name,      // 故事线名称
+            boolean passed,   // 一致性是否通过
+            String evidence   // 证据,带真实数字
+    ) {
     }
 
     /** 窗口内 p95 峰值,故事线自检「监控飙升」那条的证据来源 */
@@ -298,6 +308,7 @@ public class MockDataStore {
                 .orElse(0);
     }
 
+    /** 复用 queryKnowledge 的命中口径判「知识库有没有这条案例」,供故事线自检 */
     private boolean anyKnowledgeContains(String kw) {
         return !queryKnowledge(kw).isEmpty();
     }
