@@ -18,6 +18,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -48,14 +49,19 @@ public class TicketAgentService {
 
     private final ChatModel chatModel;
 
+    /** 模型名:2.0.2 的 createRequest 只从请求 options 取 model,不回退 yml 默认,必须在这里显式带上 */
+    private final String chatModelName;
+
     private final int maxRounds;
 
     private final Map<String, ToolCallback> callbacks;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public TicketAgentService(ChatModel chatModel, ToolRegistry registry, TicketProperties properties) {
+    public TicketAgentService(ChatModel chatModel, ToolRegistry registry, TicketProperties properties,
+                              @Value("${spring.ai.openai.chat.model}") String chatModelName) {
         this.chatModel = chatModel;
+        this.chatModelName = chatModelName;
         this.maxRounds = properties.getMaxRounds();
         Map<String, ToolCallback> map = new LinkedHashMap<>();
         for (ToolCallback callback : ToolCallbacks.from(registry.toolObjects().toArray())) {
@@ -73,20 +79,26 @@ public class TicketAgentService {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(SYSTEM_PROMPT));
         messages.add(new UserMessage(ticketText));
-        // OpenAiChatModel 要求 options 必须是 OpenAiChatOptions 类型;工具回调挂在这里随请求下发给模型
+        // OpenAiChatModel 要求 options 必须是 OpenAiChatOptions 类型,且 model 必须显式设置(不会回退 yml 默认)
         OpenAiChatOptions options = OpenAiChatOptions.builder()
+                .model(chatModelName)
                 .toolCallbacks(List.copyOf(callbacks.values()))
                 .build();
 
         List<ToolTrace> traces = new ArrayList<>();
         TokenUsage tokenUsage = TokenUsage.ZERO;
         for (int round = 1; round <= maxRounds; round++) {
+            // 逐轮打进度:跑批一次要发几十次请求,不打这条控制台几分钟没动静,像卡死
+            log.info("LLM 轮次 {}/{},发送 {} 条消息,等待 {} 响应...", round, maxRounds, messages.size(), chatModelName);
             ChatResponse response = chatModel.call(new Prompt(messages, options));
             tokenUsage = tokenUsage.plus(usageOf(response));
             AssistantMessage output = Objects.requireNonNull(response.getResult()).getOutput();
             if (!response.hasToolCalls()) {
+                log.info("模型收敛: 共 {} 轮, token={}", round, tokenUsage.totalTokens());
                 return new AgentAnswer(output.getText(), List.copyOf(traces), round, true, tokenUsage);
             }
+            log.info("模型请求调用工具: {}", output.getToolCalls().stream()
+                    .map(call -> call.name() + "(" + summarize(call.arguments()) + ")").toList());
             if (round == maxRounds) {
                 // 打满上限:不再执行工具,产出线索清单而不是结论 —— 防跑飞也控成本
                 log.warn("编排未收敛: 轮次打满 {}, traces={}", maxRounds, traces.size());

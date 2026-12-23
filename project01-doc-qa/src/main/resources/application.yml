@@ -16,7 +16,7 @@ spring:
       base-url: https://llm-t434y2d2k03iub6z.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
       # chat 模型固定为 deepseek-v4.1-flash-1017:换模型 = 回答与 judge 同时换,跨模型实验数字不可比
       chat:
-        model: deepseek-v4.1-flash-1017
+        model: deepseek-v4.1-flash-1214
       embedding:
         model: qwen3.7-text-embedding-flash
 doc-qa:

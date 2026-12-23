@@ -12,8 +12,11 @@ spring:
     openai:
       api-key: ${LLM_API_KEY:sk-not-configured} # Day 4 前不调模型,默认值保证能启动
       base-url: https://llm-t434y2d2k03iub6z.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+      # chat 模型固定为 deepseek-v4.1-flash-1017:该端点上已部署且经 project01 真实跑批验证;换模型 = 跨实验数字不可比
       chat:
         model: qwen4-max
+      embedding:
+        model: qwen3.7-text-embedding-flash
 ticket:
   data-dir: data            # mock 数据根目录(相对启动工作目录,IDEA 里设 $MODULE_DIR$)
   scenarios: eval/scenarios.jsonl

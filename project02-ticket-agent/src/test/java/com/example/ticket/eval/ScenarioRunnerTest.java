@@ -34,6 +34,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ScenarioRunnerTest {
 
+    /** 夹具值:脚本假模型不会真发请求,模型名随便给一个合法形态即可 */
+    private static final String TEST_MODEL = "deepseek-v4.1-flash-1017";
+
     private final ToolRegistry registry;
 
     {
@@ -134,7 +137,7 @@ class ScenarioRunnerTest {
 
         // 2 遍 × 1 场景,每遍脚本一个直接收敛的响应
         TicketAgentService service = new TicketAgentService(new ScriptedChatModel(
-                textResponse("基于现有信息无法定位"), textResponse("基于现有信息无法定位")), registry, props);
+                textResponse("基于现有信息无法定位"), textResponse("基于现有信息无法定位")), registry, props, TEST_MODEL);
         new ScenarioRunner(props, service).run();
 
         for (int pass = 1; pass <= 2; pass++) {
@@ -158,7 +161,7 @@ class ScenarioRunnerTest {
 
         // 只给 1 个响应,但 1 场景 × 2 遍需要 2 个:第二遍必须失败,不允许静默复用
         TicketAgentService service = new TicketAgentService(
-                new ScriptedChatModel(textResponse("定位完成")), registry, props);
+                new ScriptedChatModel(textResponse("定位完成")), registry, props, TEST_MODEL);
 
         assertThrows(AssertionError.class, () -> new ScenarioRunner(props, service).run());
     }
@@ -168,7 +171,7 @@ class ScenarioRunnerTest {
         ScriptedChatModel model = new ScriptedChatModel(
                 textResponse("答案1-a"), textResponse("答案2-a"),
                 textResponse("答案1-b"), textResponse("答案2-b"));
-        TicketAgentService service = new TicketAgentService(model, registry, new TicketProperties());
+        TicketAgentService service = new TicketAgentService(model, registry, new TicketProperties(), TEST_MODEL);
         List<Path> written = new ScenarioRunner(new TicketProperties(), service)
                 .run(writeScenarios(tempDir), tempDir.resolve("runs"));
 
@@ -185,7 +188,7 @@ class ScenarioRunnerTest {
 
     @Test
     void 单场景调用异常_记进轨迹继续跑完整批(@TempDir Path tempDir) throws Exception {
-        TicketAgentService service = new TicketAgentService(new FailingFirstCallModel(), registry, new TicketProperties());
+        TicketAgentService service = new TicketAgentService(new FailingFirstCallModel(), registry, new TicketProperties(), TEST_MODEL);
         List<Path> written = new ScenarioRunner(new TicketProperties(), service)
                 .run(writeScenarios(tempDir), tempDir.resolve("runs-fail"));
 

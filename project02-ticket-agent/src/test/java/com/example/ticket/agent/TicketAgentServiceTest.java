@@ -31,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TicketAgentServiceTest {
 
+    /** 夹具值:脚本假模型不会真发请求,模型名随便给一个合法形态即可 */
+    private static final String TEST_MODEL = "deepseek-v4.1-flash-1017";
+
     private final ToolRegistry registry;
 
     {
@@ -81,7 +84,7 @@ class TicketAgentServiceTest {
     @Test
     void 一轮直接给答案_无工具调用() {
         TicketAgentService service = new TicketAgentService(
-                new ScriptedChatModel(textResponse("基于现有信息无法定位")), registry, new TicketProperties());
+                new ScriptedChatModel(textResponse("基于现有信息无法定位")), registry, new TicketProperties(), TEST_MODEL);
 
         AgentAnswer answer = service.handle("页面偶尔白屏,没细节也没说哪个页面");
 
@@ -96,7 +99,7 @@ class TicketAgentServiceTest {
         TicketAgentService service = new TicketAgentService(new ScriptedChatModel(
                 toolCallResponse("c1", "search_logs",
                         "{\"service\":\"payment-service\",\"keyword\":\"slow query\",\"timeRange\":\"24h\"}"),
-                textResponse("定位完成:慢 SQL 未走索引")), registry, new TicketProperties());
+                textResponse("定位完成:慢 SQL 未走索引")), registry, new TicketProperties(), TEST_MODEL);
 
         AgentAnswer answer = service.handle("支付接口大量超时");
 
@@ -120,7 +123,7 @@ class TicketAgentServiceTest {
         TicketAgentService withUsage = new TicketAgentService(new ScriptedChatModel(
                 responseWithUsage(first, 100, 20),
                 responseWithUsage(AssistantMessage.builder().content("最终答案").build(), 50, 10)),
-                registry, new TicketProperties());
+                registry, new TicketProperties(), TEST_MODEL);
         AgentAnswer answer = withUsage.handle("支付超时");
         assertEquals(150, answer.tokenUsage().promptTokens());
         assertEquals(30, answer.tokenUsage().completionTokens());
@@ -128,7 +131,7 @@ class TicketAgentServiceTest {
 
         // 未带 usage 的响应记 0,不抛 NPE
         TicketAgentService noUsage = new TicketAgentService(
-                new ScriptedChatModel(textResponse("基于现有信息无法定位")), registry, new TicketProperties());
+                new ScriptedChatModel(textResponse("基于现有信息无法定位")), registry, new TicketProperties(), TEST_MODEL);
         assertEquals(0, noUsage.handle("页面白屏").tokenUsage().totalTokens());
     }
 
@@ -139,7 +142,7 @@ class TicketAgentServiceTest {
         TicketAgentService service = new TicketAgentService(new ScriptedChatModel(
                 toolCallResponse("c1", "search_logs",
                         "{\"service\":\"redis\",\"keyword\":\"timeout\",\"timeRange\":\"1h\"}"),
-                toolCallResponse("c2", "get_alerts", "{}")), registry, props);
+                toolCallResponse("c2", "get_alerts", "{}")), registry, props, TEST_MODEL);
 
         AgentAnswer answer = service.handle("redis 告警刷屏");
 
@@ -154,7 +157,7 @@ class TicketAgentServiceTest {
     void 工具名未注册_错误喂回模型换路径() {
         TicketAgentService service = new TicketAgentService(new ScriptedChatModel(
                 toolCallResponse("c1", "no_such_tool", "{}"),
-                textResponse("排查工具不可用,基于现有信息无法定位")), registry, new TicketProperties());
+                textResponse("排查工具不可用,基于现有信息无法定位")), registry, new TicketProperties(), TEST_MODEL);
 
         AgentAnswer answer = service.handle("支付超时");
 

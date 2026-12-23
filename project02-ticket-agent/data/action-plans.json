@@ -1,1 +1,71 @@
-[]
+[ {
+  "id" : "AP-001",
+  "ticketId" : "",
+  "summary" : "支付下单高峰期 504 排查结论:payment-service 未宕机,上午 09:15-10:00 因 payment_order 慢 SQL(status+create_time 查询,1120-1680ms)导致 P95 飙至 1786ms,疑似上游网关超时返回 504。需 DBA/后端人工执行索引优化与限流;另 14:20-14:48 存在独立的 redis 连接池打满问题需跟进。",
+  "steps" : [ "【DBA】用 EXPLAIN 确认 SELECT * FROM payment_order WHERE status=? AND create_time>? 的执行计划,验证是否全表扫描/未走索引", "【DBA】低峰期为 payment_order 添加 (status, create_time) 联合索引(参考历史案例 resolution),上线前在预发验证执行计划与写入影响", "【后端】将该订单查询改为只取必要字段(避免 SELECT *),并对该慢查询接口加限流/超时保护,防止高峰期堆积占满连接池", "【后端/网关】确认前端 504 的实际产生位置:核对网关(或 Nginx/SLB)超时配置与上午 09:15-10:00 的访问日志(api-gateway 日志未检索到 504,需确认日志服务名是否正确)", "【后端】针对 14:20-14:48 redis 连接池打满(active=200/200, waiters 最高 52):核查 order-service 连接归还逻辑;如需临时调大 maxTotal 或重启实例,须另行评审后执行", "【验证】次日高峰观察 payment-service p95(目标 <500ms)与 errorRate,确认客服侧 504 投诉不再新增" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-002",
+  "ticketId" : "",
+  "summary" : "redis 连接池打满(98%)伴随内存 95%,导致 order-service 下单/详情接口超时;历史案例指向连接未及时归还。需人工核查连接池配置与内存水位,操作单仅记录不自动执行。",
+  "steps" : [ "确认当前告警状态:告警系统仍显示 redis connection_pool_usage 98% firing,但最新 redis p95 已回落至 2.6ms,先人工核对连接池实时使用率,确认告警是否为未恢复的滞后状态", "核查 order-service(及其他 redis 客户端)连接归还逻辑:重点排查异常路径是否漏掉 close/return,参考 traceId tr-b-002、tr-b-006(cannot get connection from pool, waiters=37/41)", "如确认连接池容量不足,临时调大客户端连接池 maxTotal 并观察 waiters 是否下降(变更前记录原值,便于回滚)", "核查 redis 内存:used_memory=3.8GB/maxmemory=4GB(95%),确认 maxmemory-policy 与大 key(order:cache:*),评估清理过期缓存或扩容内存", "排查 payment-service P95 1420ms 告警(09:17 起,早于 redis 事件,日志未见 redis 相关报错),单独确认其下游依赖,勿默认与本次 redis 事件同因", "处理后持续观察 30 分钟:redis connection_pool_usage、order-service p95/errorRate、payment-service p95,确认告警恢复后关单" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-003",
+  "ticketId" : "",
+  "summary" : "Redis 连接池打满导致 order-service 偶发 2 秒超时(命中知识库历史案例:连接高峰未及时归还,并发打满连接池)。需人工执行以下处置,操作单仅记录、不会自动执行。",
+  "steps" : [ "确认现场:查看 redis 连接池监控(当前告警 98%,日志 active=200/max=200,waiters 峰值 52),确认是否仍在打满;若已回落(14:48 日志 active=86)可择期处理", "排查连接归还逻辑:重点检查 order-service 中 Redis GET/SET(如 order:cache:* 键)的调用路径,确认异常/超时分支是否遗漏 connection 归还(try-finally/资源释放),这是历史案例的根因", "临时缓解:经评审后将客户端连接池 maxTotal 从 200 适度调大(如 300),并设置合理的借出等待超时,避免请求排队 2000ms 才失败;变更走配置发布流程", "若调参后仍有连接泄漏迹象(waiters 持续增长、active 不回落),按预案滚动重启 order-service 实例释放连接,重启前摘流量", "验证:观察 order-service /api/order/detail、/api/order/create 的 p95 与 redis timeout 日志是否消失,redis 连接池使用率回落至 80% 以下", "关联排查:payment-service 今晨 09:17 起 p95 告警及 09:35/09:50 两笔 ~2000ms downstream timeout,需按 traceId(tr-a-005/tr-a-007)确认下游是否为同一 Redis,判断是否同一根因的两次发作", "沉淀:处理完成后将本次根因与处置写入知识库,并补充上周同类事件的工单号,便于下次直接命中" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-004",
+  "ticketId" : "",
+  "summary" : "支付失败疑似由 redis 连接池打满(14:20-14:42 active=200/max=200)引发,而非 payment-service 自身故障。暂不建议直接重启 payment-service;本操作单用于人工核实根因并按条件处置。操作单仅记录,不会自动执行。",
+  "steps" : [ "1. 确认当前业务状态:检查支付成功率是否已随 14:48 redis 连接池释放(active=86)而恢复;若已恢复,优先做事后根因排查而非重启", "2. 在 redis 侧执行 CLIENT LIST / 连接来源统计,确认 14:20-14:42 期间占满 200 个连接的是哪个服务(payment-service 还是其他调用方)", "3. 若确认是 payment-service 占用:审查其 redis 连接获取/归还代码路径(异常分支是否漏归还、是否存在长事务/阻塞调用持有连接)", "4. 若连接池再次打满且业务持续受损:经审批后临时调大 redis 客户端连接池 maxTotal(参考知识库案例),并观察 waiters 是否下降", "5. 仅当确认存在连接泄漏且调参无效时,再评估滚动重启持有泄漏连接的服务实例(优先重启泄漏方,而非盲目重启 payment-service),重启前保留线程栈/连接快照用于定位", "6. 核对 payment-service 09:17 起的 p95 告警(1420ms)与近 1h 实测 p95≈130ms 的矛盾,确认告警是否为陈旧未恢复状态,必要时清理告警", "7. 补充排查 payment-service 日志采集是否正常(近 1h 按 ERROR/timeout/redis/fail/exception 均无命中,与 errorRate 峰值 0.7 不符)" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-005",
+  "ticketId" : "",
+  "summary" : "疑似 redis 连接池耗尽引发间歇性接口异常(用户反馈页面偶尔白屏,尚未确认关联)。14:20–14:42 redis 连接池打满(active=200/200,waiters 最高 52),14:48 已自行回落至 86。本操作单为预防复发的排查与配置评估,需人工执行,不会自动生效。",
+  "steps" : [ "确认用户白屏的具体页面、发生时间点,与 14:20–14:42(redis 池耗尽)及 09:17 前后(payment-service 延迟告警)两个时段比对,确认是否相关", "用 redis 日志中的 traceId(tr-b-201/202/204/205/206)在链路系统反查上游调用方,确认哪些服务/页面受影响", "核查各服务 redis 连接归还逻辑(是否存在未 close/泄漏、慢命令长期占用连接)", "评估连接池 maxTotal=200 是否满足高峰并发;如需调大,先在预发验证再变更生产配置", "若确认存在连接泄漏且无法热修复,再评估滚动重启受影响实例(重启前留存现场线程/连接快照)", "变更后观察 redis connection_pool_usage 与 payment-service errorRate/p95 至少一个高峰周期,确认不再打满" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-006",
+  "ticketId" : "",
+  "summary" : "支付/下单链路疑似 Redis 连接池打满导致超时(前端 504)。告警显示 payment-service P95 自 09:17 起超标、redis 连接池使用率 98%;历史案例指向连接未及时归还。需人工核查并按需调整连接池配置。",
+  "steps" : [ "确认影响面:向客服收集 20+ 投诉工单的具体下单时间与 traceId,区分上午高峰与 14:20 后两个时段", "核查 Redis 客户端连接归还逻辑(是否存在借出后未 close/return 的代码路径),重点排查 order-service 与 payment-service", "检查 Redis 慢查询与大 key(SLOWLOG、bigkeys),确认是否存在拖慢连接占用的操作", "临时缓解:评估后将 Redis 连接池 maxTotal 从 200 适当调大(如 300),并设置合理的 maxWait,避免无限等待;payment-service 侧 max=100 同步评估", "若调参后 waiters 仍持续堆积,按预案滚动重启受影响实例(先摘流量、逐台重启、观察 P95 与错误率后再放量)", "补齐监控:为 gateway 504、Redis 连接池 waiters 数、连接借用时长增加告警;修复后持续观察 1 个高峰周期", "回查上午 09:00-12:00 的 gateway 访问日志与 payment-service 全量日志(当前仅查到 09:25 一条 WARN),确认上午时段根因是否与下午一致" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-007",
+  "ticketId" : "",
+  "summary" : "redis 连接池打满导致下单(order-service)超时事件收尾核查单:日志显示 14:48 连接池已释放(active=86),order-service p95 已回落至 189.5ms,但告警平台仍有 redis connection_pool_usage(98%)与 payment-service p95 两条 firing,需人工确认告警是否滞后未恢复,并排查连接归还逻辑防止复发。",
+  "steps" : [ "在告警平台核对 redis connection_pool_usage 与 payment-service p95 两条 firing 告警的最近采样值,确认是否为滞后未恢复;若指标已正常,按流程手动恢复/关闭告警并记录", "用 redis 客户端(INFO clients / connected_clients)确认当前实际连接数,对照 max=200 验证是否仍在打满", "排查 order-service 等客户端的 redis 连接归还逻辑(是否存在异常路径未 close/归还、长事务占用),定位 14:20~14:42 期间 waiters 高达 52 的根因", "如确认高峰期连接数不足,评估临时调大连接池 maxTotal(当前 200)并灰度生效;仅在连接泄漏无法快速修复且影响持续时,再评估重启相关实例", "补充 redis 内存指标监控(memory_usage 当前不在可查指标列表),核实值班同学看到的『内存 95%』来源,确认内存与连接池打满是否相关", "复发预防:为 connection_pool_usage 增加分级告警(80% 预警),并在下单链路加 redis 超时降级(缓存穿透时回源 DB 限流)" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-008",
+  "ticketId" : "",
+  "summary" : "order-service 偶发 2 秒卡顿排查处置:Redis 连接池打满(使用率 98%,waiters 最高 41)导致 Redis GET/SET 2000ms 超时,匹配知识库历史案例「redis connection pool exhausted 导致 order-service TimeoutException」。同时段 Redis CPU 峰值 95.9%,需一并排查。以下动作需人工执行。",
+  "steps" : [ "核查 order-service Redis 客户端连接归还逻辑:确认所有 GET/SET 路径(含异常分支)均在 finally/try-with-resources 中归还连接,排查是否存在连接泄漏", "排查 14:35~14:40 Redis CPU 冲高至 95.9% 的原因:查看 Redis slowlog、大 key/热 key(重点 order:cache:* 前缀),确认是否有慢命令长时间占用连接", "临时缓解:评估后将 order-service Redis 连接池 maxTotal 适度调大(历史案例方案),变更前记录当前值以便回滚", "若调参后连接池使用率仍持续 >90% 或 waiters 持续增长,按预案滚动重启 order-service 实例释放泄漏连接(逐台重启,确认健康检查通过后再下一台)", "变更后观察 30 分钟:redis connection_pool_usage 回落至 80% 以下、order-service 无新增 TimeoutException、/api/order/detail 与 /api/order/create p95 恢复正常", "根因修复后在知识库补充本次案例(含时间线与 traceId tr-b-001~009),便于下次直接命中", "另行跟进:payment-service 09:17 起 P95 告警(峰值 1786ms)与本次订单卡顿时间段不重合,需单独排查,勿混为一单" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-009",
+  "ticketId" : "",
+  "summary" : "支付失败疑似由 Redis 连接池耗尽(active=200/max=200,大量 waiter)导致,而非 payment-service 自身故障。不建议盲目重启 payment-service。本操作单用于人工定位连接占用方并做针对性恢复,所有步骤需人工执行。",
+  "steps" : [ "【不要先重启 payment-service】当前证据指向 Redis 连接池打满,重启支付服务不能释放其他客户端占用的连接,且会造成在途支付请求失败,风险大于收益", "在 Redis 侧执行 CLIENT LIST,统计各来源 IP/服务的连接数,确认是哪个客户端占满了 200 个连接(是否存在连接泄漏或某服务流量突增)", "执行 SLOWLOG GET 检查 Redis 是否有慢命令堆积,导致连接长时间不释放", "核对 14:48 日志「connection pool released, active=86」后连接池是否再次打满,并观察 payment-service errorRate 是否随之回落;若已恢复则只做根因复盘,不做变更", "若确认是某客户端连接泄漏:经审批后仅重启该泄漏服务(而非 payment-service),释放其占用的连接", "若确认是容量不足:经审批后调大 Redis maxclients 及对应客户端连接池上限,并评估内存与连接开销", "若确认是慢命令/大 key 导致:定位并优化对应命令,必要时经审批对问题来源限流", "变更后持续观察 payment-service p95(阈值 500ms)、errorRate 及 Redis 连接池使用率至少 30 分钟,确认告警消除" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+}, {
+  "id" : "AP-010",
+  "ticketId" : "",
+  "summary" : "用户反馈偶发白屏(无页面/时间信息,暂无法直接定位)。排查中发现 redis 连接池 14:20–14:48 打满、payment-service 同时段错误率升高,历史案例指向连接未及时归还。本操作单用于:①核实白屏与该后端异常的关联;②处理 redis 连接池隐患。所有步骤需人工执行,未自动执行。",
+  "steps" : [ "【信息补齐】联系用户或查前端监控/网关访问日志,确认白屏发生的页面 URL、时间点、用户标识,判断是否落在 14:20–14:48 异常窗口内", "【关联确认】确认白屏页面是否依赖 payment-service 或其他使用 redis 的服务;如有前端错误监控(Sentry 等),检索同时段 JS 报错/接口超时记录", "【根因核查】审查各 redis 客户端使用方的连接归还逻辑(是否存在异常路径未释放连接、连接泄漏),重点核对 14:20 前后 waiters 持续增长的服务", "【配置评估】如确认高峰期连接不足,评估临时调大 redis 客户端 maxTotal(当前 max=200);此为改配置操作,需走变更审批后由人工执行", "【验证观察】处理后观察 redis connection_pool_usage 是否回落至 80% 以下、payment-service errorRate 与 p95 是否恢复正常,并确认告警解除", "【闭环】若白屏时间与后端异常窗口不吻合,转前端方向排查(静态资源加载失败、JS 异常、CDN),需用户提供页面信息后另行立项" ],
+  "status" : "PENDING_CONFIRM",
+  "createdAt" : "2026-12-14T15:00:00"
+} ]
